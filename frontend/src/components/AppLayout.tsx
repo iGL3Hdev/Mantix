@@ -15,6 +15,7 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { appNavItems } from "@/data/app-nav";
+import { SelectorUsuario } from "@/components/SelectorUsuario";
 
 export function AppLayout() {
   const ruta = useRouterState({ select: (estado) => estado.location.pathname });
@@ -53,6 +54,9 @@ export function AppLayout() {
       <SidebarInset>
         <header className="flex h-14 items-center gap-2 border-b border-border px-4">
           <SidebarTrigger aria-label="Mostrar u ocultar el menú" />
+          <div className="ml-auto">
+            <SelectorUsuario />
+          </div>
         </header>
         <div className="flex-1 p-6">
           <Outlet />

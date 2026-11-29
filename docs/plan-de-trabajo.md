@@ -150,12 +150,12 @@ Puede empezar en paralelo al Paso 3, en cuanto `docs/backend.md` esté cerrada.
 Tareas:
 
 - [x] Decidir si se mantiene SSR o se pasa a SPA y anotarlo en `decisiones.md`: SSR en la landing y cliente (`ssr: false`) en `/app/...` (2026-11-25).
-- [ ] Layout de la aplicación con barra lateral y cabecera.
+- [x] Layout de la aplicación con barra lateral y cabecera.
 - [ ] Botón «Acceder» de la landing: que lleve a la aplicación en lugar de mostrar el aviso.
 - [ ] Módulo de equipos: listado con filtros, detalle y alta/edición.
 - [ ] Módulo de incidencias: listado, alta y cambio de estado.
 - [ ] Módulo de órdenes: listado, detalle con historial y cambio de estado.
-- [ ] Selector de usuario/perfil simulado (sin login real hasta la fase 2).
+- [x] Selector de usuario/perfil simulado (sin login real hasta la fase 2).
 - [ ] Llamadas a la API: `src/lib/api-client.ts` (hecho, con test) y proxy de `/api` hacia `localhost:8080` con `routeRules` de Nitro en `vite.config.ts` (comprobado a mano: los errores del backend llegan con su estado y su `codigo`).
 - [ ] Tests de los componentes con lógica (formularios y cambio de estado).
 
@@ -291,4 +291,5 @@ Cada una se elige por separado y solo si aporta algo nuevo que aprender.
 | 2026-11-22 | 3    | Cierre de la API: límites que faltaban (`descripcion` de la incidencia, `comentario` de la prioridad); `HistorialNoModificableTest` (CA-33, 405 en PUT, DELETE, POST y PATCH sobre los tres historiales); `AtomicidadTest` (CA-32: un fallo simulado en la cuarta petición de hora al crear una orden deja todas las tablas como estaban; las acciones rechazadas no dejan cambios); `CriteriosDeAceptacionTest` (6 cláusulas sin cubrir: CA-02, 05, 10, 14, 18 y 27). Los criterios de `docs/backend.md` se marcan en el Paso 5; 387 tests en verde | commit del día |
 | 2026-11-22 | 3    | **Paso 3 cerrado.** `UsuariosYUbicacionesSoloLecturaTest` (RN-08: POST, PUT, PATCH y DELETE devuelven 405) completa la cobertura: cada regla `RN-xx` tiene al menos un test, de servicio o de integración de la API. README de `backend/` con el arranque. `docs/backend.md` ajustado a cómo se citan las reglas en los tests (por el `codigo` del error o por su efecto, no con `@DisplayName`) y a los comentarios de las órdenes (solo resolver, rechazar y cancelar llevan texto). 28 endpoints y 390 tests en verde | commit del día |
 | 2026-11-25 | 4    | Inicio del Paso 4. Decisiones: SSR en la landing y cliente (`ssr: false`) en `/app`; sin datos de prueba previos, directos a la API real. El frontend se mueve de la raíz a `frontend/` (78 archivos renombrados con `git mv`), con su `.gitignore` y su README; la raíz tiene ahora un README de entrada y un `.gitignore` propios y `AGENTS.md` apunta a `frontend/src/...`. Comprobado desde `frontend/`: tests (1), lint (0 errores), TypeScript y arranque de la landing | commit del día |
+| 2026-11-29 | 4    | Esqueleto de la app: layout con barra lateral (`AppLayout`, `app-nav.ts`) y rutas `/app/equipos`, `/app/incidencias`, `/app/ordenes` (`ssr: false`; `/app` redirige a equipos). Primer módulo de dominio, `src/modules/usuarios/` (`types`, `api`, `hooks` con TanStack Query) y `SelectorUsuario` en la cabecera, que guarda el usuario en `localStorage` y lo manda en `X-Usuario-Id`. 38 tests en verde; comprobado en el navegador contra el backend real | |
 | 2026-10-18 | 1    | Se quita la etiqueta `v0.1-landing` de los criterios de cierre. Paso cerrado | `40276b1` |
