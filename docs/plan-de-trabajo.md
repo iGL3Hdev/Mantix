@@ -151,8 +151,8 @@ Tareas:
 
 - [x] Decidir si se mantiene SSR o se pasa a SPA y anotarlo en `decisiones.md`: SSR en la landing y cliente (`ssr: false`) en `/app/...` (2026-11-25).
 - [x] Layout de la aplicación con barra lateral y cabecera.
-- [ ] Botón «Acceder» de la landing: que lleve a la aplicación en lugar de mostrar el aviso.
-- [ ] Módulo de equipos: listado con filtros y detalle con historial (hecho); alta/edición y baja/reactivación (pendientes).
+- [x] Botón «Acceder» de la landing: que lleve a la aplicación en lugar de mostrar el aviso.
+- [ ] Módulo de equipos: listado con filtros, detalle con historial, baja/reactivación y alta (hecho); edición (pendiente).
 - [ ] Módulo de incidencias: listado, alta y cambio de estado.
 - [ ] Módulo de órdenes: listado, detalle con historial y cambio de estado.
 - [x] Selector de usuario/perfil simulado (sin login real hasta la fase 2).
@@ -294,4 +294,7 @@ Cada una se elige por separado y solo si aporta algo nuevo que aprender.
 | 2026-11-29 | 4    | Esqueleto de la app: layout con barra lateral (`AppLayout`, `app-nav.ts`) y rutas `/app/equipos`, `/app/incidencias`, `/app/ordenes` (`ssr: false`; `/app` redirige a equipos). Primer módulo de dominio, `src/modules/usuarios/` (`types`, `api`, `hooks` con TanStack Query) y `SelectorUsuario` en la cabecera, que guarda el usuario en `localStorage` y lo manda en `X-Usuario-Id`. 38 tests en verde; comprobado en el navegador contra el backend real | |
 | 2026-11-29 | 4    | Módulo de equipos: `src/modules/equipos/` (`types`, `api`, `hooks` con los filtros dentro de la `queryKey`), módulo `ubicaciones` (solo lectura) y `ListadoEquipos` en `/app/equipos`: tabla con filtros por estado, ubicación y texto (filtra al escribir), y mensajes de cargando, error y lista vacía. 54 tests en verde; comprobado en el navegador con equipos creados por la API | |
 | 2026-12-06 | 4    | Detalle de equipo: ruta `/app/equipos/$equipoId` (id no numérico → aviso), `DetalleEquipo` (ficha y historial), `ListaHistorial` y `EntradaHistorial` en `modules/historial` (se reutilizarán en incidencias y órdenes), utilidades de formato en `lib/formato.ts`; el código de la tabla enlaza al detalle. 67 tests en verde | |
+| 2026-12-06 | 4    | Botón «Acceder» de la landing: ahora es un enlace a `/app` (barra y menú móvil) en lugar de lanzar el aviso; se elimina `accessMessage`. `header.test.tsx` (2 tests). 69 tests en verde | |
+| 2026-12-07 | 4    | Baja y reactivación de equipos: mutaciones `darDeBajaEquipo`/`reactivarEquipo` con sus hooks (`useMutation`; al terminar invalidan `["equipos"]` y refrescan listado, ficha e historial), componente reutilizable `DialogoMotivo` (motivo obligatorio, errores de la API en el diálogo, `USUARIO_NO_IDENTIFICADO` → «Elige un usuario») y botones en la ficha (baja solo si `OPERATIVO`, por RN-12; reactivar solo si `BAJA`). Los botones se ven con cualquier usuario: los permisos por perfil llegan en la fase 2 (Spring Security). Script `npm run typecheck`. 82 tests en verde | |
+| 2026-12-07 | 4    | Alta de equipo: `crearEquipo`/`useCrearEquipo`, esquema Zod (`schema.ts`, 10 tests), `FormularioEquipo` (React Hook Form + Zod; RN-09 y errores de validación del backend en su campo), `lib/errores.ts` (`mensajeDeError`, compartido con `DialogoMotivo`), ruta `/app/equipos/nuevo` y botón «Nuevo equipo» en el listado; al guardar lleva a la ficha. Ajuste en `ui/form.tsx` (`FormField` admite valores transformados). 105 tests en verde | |
 | 2026-10-18 | 1    | Se quita la etiqueta `v0.1-landing` de los criterios de cierre. Paso cerrado | `40276b1` |

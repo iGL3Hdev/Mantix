@@ -18,8 +18,6 @@ export const navItems: NavItem[] = [
   { label: "Contacto", href: "#contacto" },
 ];
 
-export const accessMessage = "El acceso a Mantix estará disponible próximamente.";
-
 export const hero = {
   eyebrow: "Gestión del mantenimiento industrial",
   title: "El mantenimiento industrial, bajo control.",

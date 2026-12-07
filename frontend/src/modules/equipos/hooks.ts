@@ -1,7 +1,14 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { listarEquipos, listarHistorialEquipo, obtenerEquipo } from "@/modules/equipos/api";
-import type { FiltrosEquipos } from "@/modules/equipos/types";
+import {
+  crearEquipo,
+  darDeBajaEquipo,
+  listarEquipos,
+  listarHistorialEquipo,
+  obtenerEquipo,
+  reactivarEquipo,
+} from "@/modules/equipos/api";
+import type { Equipo, FiltrosEquipos } from "@/modules/equipos/types";
 
 // Los filtros van en la clave: cada combinación se guarda aparte y, al cambiarlos, se vuelve a pedir.
 export function useEquipos(filtros: FiltrosEquipos = {}) {
@@ -16,5 +23,33 @@ export function useHistorialEquipo(id: number) {
   return useQuery({
     queryKey: ["equipos", id, "historial"],
     queryFn: () => listarHistorialEquipo(id),
+  });
+}
+
+type AccionConMotivo = { id: number; comentario: string };
+
+// Baja y reactivación son iguales por dentro: una petición con motivo y, al terminar, refrescar
+// todo lo que cuelga de "equipos" (listado, ficha e historial).
+function useAccionConMotivo(accion: (id: number, comentario: string) => Promise<Equipo>) {
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, comentario }: AccionConMotivo) => accion(id, comentario),
+    onSuccess: () => cliente.invalidateQueries({ queryKey: ["equipos"] }),
+  });
+}
+
+export function useDarDeBajaEquipo() {
+  return useAccionConMotivo(darDeBajaEquipo);
+}
+
+export function useReactivarEquipo() {
+  return useAccionConMotivo(reactivarEquipo);
+}
+
+export function useCrearEquipo() {
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: crearEquipo,
+    onSuccess: () => cliente.invalidateQueries({ queryKey: ["equipos"] }),
   });
 }

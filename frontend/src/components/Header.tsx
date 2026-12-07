@@ -1,11 +1,8 @@
 import { useState } from "react";
 import { Menu, X } from "lucide-react";
-import { toast } from "sonner";
 import { Logo } from "./Logo";
 import { ActionButton } from "./ActionButton";
-import { navItems, accessMessage } from "@/data/content";
-
-const showAccessMessage = () => toast(accessMessage);
+import { navItems } from "@/data/content";
 
 export function Header() {
   const [open, setOpen] = useState(false);
@@ -31,7 +28,7 @@ export function Header() {
               {item.label}
             </a>
           ))}
-          <ActionButton onClick={showAccessMessage}>Acceder</ActionButton>
+          <ActionButton href="/app">Acceder</ActionButton>
         </nav>
         <button
           type="button"
@@ -62,14 +59,7 @@ export function Header() {
             ))}
           </ul>
           <div className="mt-3">
-            <ActionButton
-              onClick={() => {
-                close();
-                showAccessMessage();
-              }}
-            >
-              Acceder
-            </ActionButton>
+            <ActionButton href="/app">Acceder</ActionButton>
           </div>
         </nav>
       )}

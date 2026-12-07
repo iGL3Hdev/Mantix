@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DetalleEquipo } from "@/modules/equipos/components/DetalleEquipo";
@@ -27,6 +27,13 @@ const CINTA: Equipo = {
   ubicacion: { id: 2, nombre: "Planta 1 – Zona B" },
   estado: "BAJA",
   fechaAlta: "2026-10-20",
+};
+const PRENSA: Equipo = {
+  ...BOMBA,
+  id: 10,
+  codigo: "PRE-002",
+  nombre: "Prensa",
+  estado: "AVERIADO",
 };
 const HISTORIAL: EntradaHistorial[] = [
   {
@@ -56,6 +63,10 @@ const HISTORIAL: EntradaHistorial[] = [
 ];
 
 const fetchMock = vi.fn();
+// Los equipos "de la base de datos": las bajas y reactivaciones los modifican.
+let equipos: Record<number, Equipo>;
+// Si no es null, la baja y la reactivación fallan con este error de la API.
+let rechazo: { estado: number; codigo: string; detail: string } | null;
 
 function respuestaJson(cuerpo: unknown, estado = 200) {
   return new Response(JSON.stringify(cuerpo), {
@@ -78,14 +89,30 @@ function valorDe(termino: string) {
   return screen.getByText(termino).nextElementSibling?.textContent;
 }
 
+function peticionesPost() {
+  return fetchMock.mock.calls.filter(([, peticion]) => peticion?.method === "POST");
+}
+
 describe("DetalleEquipo", () => {
   beforeEach(() => {
+    localStorage.clear();
+    equipos = { 7: { ...BOMBA }, 9: { ...CINTA }, 10: { ...PRENSA } };
+    rechazo = null;
     fetchMock.mockReset();
-    fetchMock.mockImplementation(async (url: string) => {
-      if (url === "/api/equipos/7/historial") return respuestaJson(HISTORIAL);
-      if (url === "/api/equipos/7") return respuestaJson(BOMBA);
-      if (url === "/api/equipos/9/historial") return respuestaJson([]);
-      if (url === "/api/equipos/9") return respuestaJson(CINTA);
+    fetchMock.mockImplementation(async (url: string, peticion?: RequestInit) => {
+      const accion = /^\/api\/equipos\/(\d+)\/(baja|reactivar)$/.exec(url);
+      if (accion && peticion?.method === "POST") {
+        if (rechazo !== null) return respuestaJson(rechazo, rechazo.estado);
+        const id = Number(accion[1]);
+        const nuevo = { ...equipos[id]!, estado: accion[2] === "baja" ? "BAJA" : "OPERATIVO" };
+        equipos[id] = nuevo as Equipo;
+        return respuestaJson(nuevo);
+      }
+      const historial = /^\/api\/equipos\/(\d+)\/historial$/.exec(url);
+      if (historial) return respuestaJson(historial[1] === "7" ? HISTORIAL : []);
+      const ficha = /^\/api\/equipos\/(\d+)$/.exec(url);
+      const equipo = ficha ? equipos[Number(ficha[1])] : undefined;
+      if (equipo) return respuestaJson(equipo);
       return respuestaJson({ codigo: "NO_ENCONTRADO", detail: "No existe" }, 404);
     });
     vi.stubGlobal("fetch", fetchMock);
@@ -144,5 +171,115 @@ describe("DetalleEquipo", () => {
     expect((await screen.findByRole("alert")).textContent).toContain(
       "No se ha podido cargar el equipo",
     );
+  });
+
+  describe("acciones de baja y reactivación", () => {
+    it("un equipo operativo se puede dar de baja, pero no reactivar", async () => {
+      pintar(7);
+
+      expect(await screen.findByRole("button", { name: "Dar de baja" })).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Reactivar" })).toBeNull();
+    });
+
+    it("un equipo de baja se puede reactivar, pero no dar de baja", async () => {
+      pintar(9);
+
+      expect(await screen.findByRole("button", { name: "Reactivar" })).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Dar de baja" })).toBeNull();
+    });
+
+    it("un equipo averiado no ofrece ninguna de las dos acciones", async () => {
+      pintar(10);
+
+      await screen.findByRole("heading", { name: "Prensa" });
+      expect(screen.queryByRole("button", { name: "Dar de baja" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Reactivar" })).toBeNull();
+    });
+
+    it("pide el motivo y no deja confirmar la baja sin escribirlo", async () => {
+      pintar(7);
+
+      fireEvent.click(await screen.findByRole("button", { name: "Dar de baja" }));
+
+      const dialogo = await screen.findByRole("dialog", { name: "Dar de baja el equipo" });
+      const confirmar = within(dialogo).getByRole("button", { name: "Confirmar baja" });
+      expect((confirmar as HTMLButtonElement).disabled).toBe(true);
+
+      fireEvent.change(within(dialogo).getByRole("textbox", { name: "Motivo" }), {
+        target: { value: "Equipo retirado de la línea" },
+      });
+      expect((confirmar as HTMLButtonElement).disabled).toBe(false);
+    });
+
+    it("da de baja el equipo con el motivo y actualiza la ficha", async () => {
+      pintar(7);
+      fireEvent.click(await screen.findByRole("button", { name: "Dar de baja" }));
+      const dialogo = await screen.findByRole("dialog", { name: "Dar de baja el equipo" });
+      fireEvent.change(within(dialogo).getByRole("textbox", { name: "Motivo" }), {
+        target: { value: "  Equipo retirado de la línea  " },
+      });
+
+      fireEvent.click(within(dialogo).getByRole("button", { name: "Confirmar baja" }));
+
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      const [url, peticion] = peticionesPost()[0] as [string, RequestInit];
+      expect(url).toBe("/api/equipos/7/baja");
+      expect(JSON.parse(String(peticion.body))).toEqual({
+        comentario: "Equipo retirado de la línea",
+      });
+      await waitFor(() => expect(valorDe("Estado")).toBe("Baja"));
+      expect(await screen.findByRole("button", { name: "Reactivar" })).toBeTruthy();
+    });
+
+    it("reactiva un equipo de baja con el motivo", async () => {
+      pintar(9);
+      fireEvent.click(await screen.findByRole("button", { name: "Reactivar" }));
+      const dialogo = await screen.findByRole("dialog", { name: "Reactivar el equipo" });
+      fireEvent.change(within(dialogo).getByRole("textbox", { name: "Motivo" }), {
+        target: { value: "Vuelve a la línea" },
+      });
+
+      fireEvent.click(within(dialogo).getByRole("button", { name: "Confirmar reactivación" }));
+
+      await waitFor(() => expect(valorDe("Estado")).toBe("Operativo"));
+      const [url] = peticionesPost()[0] as [string, RequestInit];
+      expect(url).toBe("/api/equipos/9/reactivar");
+    });
+
+    it("si la API rechaza la baja, enseña el motivo y deja el diálogo abierto", async () => {
+      rechazo = {
+        estado: 409,
+        codigo: "RN-12",
+        detail: "El equipo tiene incidencias sin cerrar.",
+      };
+      pintar(7);
+      fireEvent.click(await screen.findByRole("button", { name: "Dar de baja" }));
+      const dialogo = await screen.findByRole("dialog", { name: "Dar de baja el equipo" });
+      fireEvent.change(within(dialogo).getByRole("textbox", { name: "Motivo" }), {
+        target: { value: "Retirado" },
+      });
+
+      fireEvent.click(within(dialogo).getByRole("button", { name: "Confirmar baja" }));
+
+      expect((await within(dialogo).findByRole("alert")).textContent).toContain(
+        "El equipo tiene incidencias sin cerrar.",
+      );
+      expect(screen.getByRole("dialog")).toBeTruthy();
+      expect(valorDe("Estado")).toBe("Operativo");
+    });
+
+    it("si no hay usuario elegido, pide que se elija uno", async () => {
+      rechazo = { estado: 401, codigo: "USUARIO_NO_IDENTIFICADO", detail: "Falta X-Usuario-Id." };
+      pintar(7);
+      fireEvent.click(await screen.findByRole("button", { name: "Dar de baja" }));
+      const dialogo = await screen.findByRole("dialog", { name: "Dar de baja el equipo" });
+      fireEvent.change(within(dialogo).getByRole("textbox", { name: "Motivo" }), {
+        target: { value: "Retirado" },
+      });
+
+      fireEvent.click(within(dialogo).getByRole("button", { name: "Confirmar baja" }));
+
+      expect((await within(dialogo).findByRole("alert")).textContent).toContain("Elige un usuario");
+    });
   });
 });

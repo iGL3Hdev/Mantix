@@ -1,11 +1,25 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { listarEquipos, listarHistorialEquipo, obtenerEquipo } from "@/modules/equipos/api";
-import { useEquipo, useEquipos, useHistorialEquipo } from "@/modules/equipos/hooks";
-import type { Equipo, FiltrosEquipos } from "@/modules/equipos/types";
+import {
+  crearEquipo,
+  darDeBajaEquipo,
+  listarEquipos,
+  listarHistorialEquipo,
+  obtenerEquipo,
+  reactivarEquipo,
+} from "@/modules/equipos/api";
+import {
+  useCrearEquipo,
+  useDarDeBajaEquipo,
+  useEquipo,
+  useEquipos,
+  useHistorialEquipo,
+  useReactivarEquipo,
+} from "@/modules/equipos/hooks";
+import type { Equipo, FiltrosEquipos, NuevoEquipo } from "@/modules/equipos/types";
 import type { EntradaHistorial } from "@/modules/historial/types";
 
 const BOMBA: Equipo = {
@@ -35,19 +49,30 @@ const ALTA: EntradaHistorial = {
   tipoEntidad: "EQUIPO",
   entidadId: 7,
   accion: "ALTA",
-  varloAnterior: null,
+  valorAnterior: null,
   valorNuevo: "OPERATIVO",
   origenId: null,
   usuario: { id: 1, nombre: "Luis Gómez" },
   fecha: "2026-10-18T12:00:00Z",
   comentario: null,
 };
+const BAJA: Equipo = {
+  ...BOMBA,
+  estado: "BAJA",
+};
+
+const NUEVO: NuevoEquipo = {
+  codigo: "ETI-001",
+  nombre: "Etiquetadora",
+  ubicacionId: 1,
+  fabricante: "Krones",
+};
 
 const fetchMock = vi.fn();
 
-function respuestaJson(cuerpo: unknown) {
+function respuestaJson(cuerpo: unknown, estado = 200) {
   return new Response(JSON.stringify(cuerpo), {
-    status: 200,
+    status: estado,
     headers: { "content-type": "application/json" },
   });
 }
@@ -125,7 +150,7 @@ describe("módulo de equipos", () => {
     await waitFor(() => expect(result.current.data?.codigo).toBe("BOM-001"));
   });
 
-  it("ListarHistorialEquipo pide el historial del equipo", async () => {
+  it("listarHistorialEquipo pide el historial del equipo", async () => {
     fetchMock.mockImplementation(async () => respuestaJson([ALTA]));
 
     const historial = await listarHistorialEquipo(7);
@@ -140,5 +165,113 @@ describe("módulo de equipos", () => {
     const { result } = renderHook(() => useHistorialEquipo(7), { wrapper: conCliente() });
 
     await waitFor(() => expect(result.current.data).toEqual([ALTA]));
+  });
+
+  it("darDeBajaEquipo envía un POST a /baja con el motivo", async () => {
+    fetchMock.mockImplementation(async () => respuestaJson(BAJA));
+
+    const equipo = await darDeBajaEquipo(7, "Equipo retirado de la línea");
+
+    expect(equipo.estado).toBe("BAJA");
+    const [url, peticion] = fetchMock.mock.lastCall as [string, RequestInit];
+    expect(url).toBe("/api/equipos/7/baja");
+    expect(peticion.method).toBe("POST");
+    expect(JSON.parse(String(peticion.body))).toEqual({
+      comentario: "Equipo retirado de la línea",
+    });
+  });
+
+  it("reactivarEquipo envía un POST a /reactivar con el motivo", async () => {
+    fetchMock.mockImplementation(async () => respuestaJson(BOMBA));
+
+    await reactivarEquipo(7, "Vuelve a la línea");
+
+    const [url, peticion] = fetchMock.mock.lastCall as [string, RequestInit];
+    expect(url).toBe("/api/equipos/7/reactivar");
+    expect(peticion.method).toBe("POST");
+    expect(JSON.parse(String(peticion.body))).toEqual({ comentario: "Vuelve a la línea" });
+  });
+
+  it("useDarDeBajaEquipo refresca el equipo cuando termina", async () => {
+    let estado = "OPERATIVO";
+    fetchMock.mockImplementation(async (_url: string, peticion?: RequestInit) => {
+      if (peticion?.method === "POST") estado = "BAJA";
+      return respuestaJson({ ...BOMBA, estado });
+    });
+    const { result } = renderHook(() => ({ equipo: useEquipo(7), baja: useDarDeBajaEquipo() }), {
+      wrapper: conCliente(),
+    });
+    await waitFor(() => expect(result.current.equipo.data?.estado).toBe("OPERATIVO"));
+
+    act(() => result.current.baja.mutate({ id: 7, comentario: "Retirado" }));
+
+    await waitFor(() => expect(result.current.equipo.data?.estado).toBe("BAJA"));
+  });
+
+  it("useDarDeBajaEquipo deja el error de la API a disposición de la pantalla", async () => {
+    fetchMock.mockImplementation(async () =>
+      respuestaJson({ codigo: "RN-12", detail: "El equipo tiene incidencias sin cerrar." }, 409),
+    );
+    const { result } = renderHook(() => useDarDeBajaEquipo(), { wrapper: conCliente() });
+
+    act(() => result.current.mutate({ id: 7, comentario: "Retirado" }));
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.error).toMatchObject({ estado: 409, codigo: "RN-12" });
+  });
+
+  it("useReactivarEquipo envía la reactivación y termina con éxito", async () => {
+    fetchMock.mockImplementation(async () => respuestaJson(BOMBA));
+    const { result } = renderHook(() => useReactivarEquipo(), { wrapper: conCliente() });
+
+    act(() => result.current.mutate({ id: 7, comentario: "Vuelve a la línea" }));
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(fetchMock.mock.lastCall?.[0]).toBe("/api/equipos/7/reactivar");
+  });
+
+  it("crearEquipo envía un POST a /api/equipos con los datos", async () => {
+    fetchMock.mockImplementation(async () =>
+      respuestaJson({ ...BOMBA, id: 11, codigo: "ETI-001", nombre: "Etiquetadora" }, 201),
+    );
+
+    const equipo = await crearEquipo(NUEVO);
+
+    expect(equipo.id).toBe(11);
+    const [url, peticion] = fetchMock.mock.lastCall as [string, RequestInit];
+    expect(url).toBe("/api/equipos");
+    expect(peticion.method).toBe("POST");
+    expect(JSON.parse(String(peticion.body))).toEqual(NUEVO);
+  });
+
+  it("useCrearEquipo refresca el listado cuando termina", async () => {
+    const guardados = [BOMBA];
+    fetchMock.mockImplementation(async (_url: string, peticion?: RequestInit) => {
+      if (peticion?.method === "POST") {
+        guardados.push(PRENSA);
+        return respuestaJson(PRENSA, 201);
+      }
+      return respuestaJson(guardados);
+    });
+    const { result } = renderHook(() => ({ lista: useEquipos(), crear: useCrearEquipo() }), {
+      wrapper: conCliente(),
+    });
+    await waitFor(() => expect(result.current.lista.data).toHaveLength(1));
+
+    act(() => result.current.crear.mutate(NUEVO));
+
+    await waitFor(() => expect(result.current.lista.data).toHaveLength(2));
+  });
+
+  it("useCrearEquipo deja a disposición el error de código duplicado", async () => {
+    fetchMock.mockImplementation(async () =>
+      respuestaJson({ codigo: "RN-09", detail: "Ya existe un equipo con ese código." }, 409),
+    );
+    const { result } = renderHook(() => useCrearEquipo(), { wrapper: conCliente() });
+
+    act(() => result.current.mutate(NUEVO));
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.error).toMatchObject({ estado: 409, codigo: "RN-09" });
   });
 });

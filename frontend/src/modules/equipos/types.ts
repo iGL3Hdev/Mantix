@@ -17,3 +17,12 @@ export type FiltrosEquipos = {
   ubicacionId?: number;
   q?: string;
 };
+
+export type NuevoEquipo = {
+  codigo: string;
+  nombre: string;
+  ubicacionId: number;
+  fabricante?: string | undefined;
+  modelo?: string | undefined;
+  numeroSerie?: string | undefined;
+};
