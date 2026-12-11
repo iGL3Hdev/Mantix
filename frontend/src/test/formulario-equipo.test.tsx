@@ -34,11 +34,11 @@ function respuestaJson(cuerpo: unknown, estado = 200) {
   });
 }
 
-async function pintar() {
+async function pintar(equipo?: Equipo) {
   const cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={cliente}>
-      <FormularioEquipo onGuardado={onGuardado} />
+      <FormularioEquipo onGuardado={onGuardado} equipo={equipo} />
     </QueryClientProvider>,
   );
   await screen.findByRole("option", { name: "Planta 1 – Zona B" });
@@ -62,6 +62,10 @@ function peticionesPost() {
   return fetchMock.mock.calls.filter(([, peticion]) => peticion?.method === "POST");
 }
 
+function peticionesPut() {
+  return fetchMock.mock.calls.filter(([, peticion]) => peticion?.method === "PUT");
+}
+
 describe("FormularioEquipo", () => {
   beforeEach(() => {
     localStorage.clear();
@@ -69,7 +73,7 @@ describe("FormularioEquipo", () => {
     fetchMock.mockReset();
     onGuardado.mockReset();
     fetchMock.mockImplementation(async (url: string, peticion?: RequestInit) => {
-      if (peticion?.method === "POST") {
+      if (peticion?.method === "POST" || peticion?.method === "PUT") {
         return rechazo !== null
           ? respuestaJson(rechazo.cuerpo, rechazo.estado)
           : respuestaJson(CREADO, 201);
@@ -169,5 +173,51 @@ describe("FormularioEquipo", () => {
 
     expect((await screen.findByRole("alert")).textContent).toContain("Elige un usuario");
     expect(onGuardado).not.toHaveBeenCalled();
+  });
+
+  describe("al editar un equipo", () => {
+    it("sale relleno y con el código bloqueado", async () => {
+      await pintar(CREADO);
+
+      const codigo = screen.getByLabelText("Código") as HTMLInputElement;
+      expect(codigo.value).toBe("ETI-001");
+      expect(codigo.disabled).toBe(true);
+      expect((screen.getByLabelText("Nombre") as HTMLInputElement).value).toBe("Etiquetadora");
+      expect((screen.getByLabelText("Fabricante") as HTMLInputElement).value).toBe("Krones");
+      expect((screen.getByLabelText("Modelo") as HTMLInputElement).value).toBe("");
+      expect((screen.getByLabelText("Ubicación") as HTMLSelectElement).value).toBe("2");
+      expect(screen.getByRole("button", { name: "Guardar cambios" })).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Crear equipo" })).toBeNull();
+    });
+
+    it("envía un PUT sin el código y avisa con el equipo guardado", async () => {
+      await pintar(CREADO);
+      escribir("Nombre", "  Etiquetadora 2 ");
+
+      fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+
+      await waitFor(() => expect(onGuardado).toHaveBeenCalledWith(CREADO));
+      expect(peticionesPost()).toHaveLength(0);
+      const [url, peticion] = peticionesPut()[0] as [string, RequestInit];
+      expect(url).toBe("/api/equipos/11");
+      expect(JSON.parse(String(peticion.body))).toEqual({
+        nombre: "Etiquetadora 2",
+        ubicacionId: 2,
+        fabricante: "Krones",
+      });
+    });
+
+    it("avisa si la API no deja editarlo (RN-14)", async () => {
+      rechazo = {
+        estado: 409,
+        cuerpo: { codigo: "RN-14", detail: "Un equipo de baja no se puede editar." },
+      };
+      await pintar(CREADO);
+
+      fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+
+      expect((await screen.findByRole("alert")).textContent).toContain("de baja");
+      expect(onGuardado).not.toHaveBeenCalled();
+    });
   });
 });

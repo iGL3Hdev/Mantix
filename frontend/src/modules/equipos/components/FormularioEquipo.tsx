@@ -15,7 +15,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { ApiError } from "@/lib/api-client";
 import { mensajeDeError } from "@/lib/errores";
-import { useCrearEquipo } from "@/modules/equipos/hooks";
+import { useActualizarEquipo, useCrearEquipo } from "@/modules/equipos/hooks";
 import { esquemaEquipo } from "@/modules/equipos/schema";
 import type { Equipo } from "@/modules/equipos/types";
 import { useUbicaciones } from "@/modules/ubicaciones/hooks";
@@ -36,21 +36,50 @@ function esCampo(campo: string): campo is keyof Entrada {
   return campo in VACIO;
 }
 
+function valoresDe(equipo: Equipo): Entrada {
+  return {
+    codigo: equipo.codigo,
+    nombre: equipo.nombre,
+    ubicacionId: String(equipo.ubicacion.id),
+    fabricante: equipo.fabricante ?? "",
+    modelo: equipo.modelo ?? "",
+    numeroSerie: equipo.numeroSerie ?? "",
+  };
+}
+
 const SELECT = "h-9 w-full rounded-md border border-input bg-background px-3 text-sm";
 
-export function FormularioEquipo({ onGuardado }: { onGuardado: (equipo: Equipo) => void }) {
+type FormularioEquipoProps = {
+  onGuardado: (equipo: Equipo) => void;
+  // Si llega, el formulario edita ese equipo; si no, crea uno nuevo.
+  equipo?: Equipo | undefined;
+};
+
+export function FormularioEquipo({ onGuardado, equipo }: FormularioEquipoProps) {
   const formulario = useForm<Entrada, unknown, Salida>({
     resolver: zodResolver(esquemaEquipo),
-    defaultValues: VACIO,
+    defaultValues: equipo === undefined ? VACIO : valoresDe(equipo),
   });
   const crear = useCrearEquipo();
+  const actualizar = useActualizarEquipo();
   const { data: ubicaciones } = useUbicaciones();
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
 
   async function guardar(datos: Salida) {
     setErrorGeneral(null);
     try {
-      onGuardado(await crear.mutateAsync(datos));
+      if (equipo === undefined) {
+        onGuardado(await crear.mutateAsync(datos));
+      } else {
+        // El código no se cambia: no viaja en el PUT.
+        const { nombre, ubicacionId, fabricante, modelo, numeroSerie } = datos;
+        onGuardado(
+          await actualizar.mutateAsync({
+            id: equipo.id,
+            datos: { nombre, ubicacionId, fabricante, modelo, numeroSerie },
+          }),
+        );
+      }
     } catch (fallo) {
       if (fallo instanceof ApiError) {
         // RN-09: el código ya existe. Se enseña junto al campo, que es donde se corrige.
@@ -80,7 +109,7 @@ export function FormularioEquipo({ onGuardado }: { onGuardado: (equipo: Equipo) 
             <FormItem>
               <FormLabel>Código</FormLabel>
               <FormControl>
-                <Input {...field} />
+                <Input {...field} disabled={equipo !== undefined} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -163,8 +192,8 @@ export function FormularioEquipo({ onGuardado }: { onGuardado: (equipo: Equipo) 
             {errorGeneral}
           </p>
         )}
-        <Button type="submit" disabled={crear.isPending}>
-          Crear equipo
+        <Button type="submit" disabled={crear.isPending || actualizar.isPending}>
+          {equipo === undefined ? "Crear equipo" : "Guardar cambios"}
         </Button>
       </form>
     </Form>

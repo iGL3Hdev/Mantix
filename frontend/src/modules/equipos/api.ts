@@ -1,6 +1,7 @@
 import { apiFetch } from "@/lib/api-client";
 import type { Equipo, FiltrosEquipos, NuevoEquipo } from "@/modules/equipos/types";
 import type { EntradaHistorial } from "@/modules/historial/types";
+import type { DatosEquipo } from "@/modules/equipos/types";
 
 export function listarEquipos(filtros: FiltrosEquipos = {}): Promise<Equipo[]> {
   return apiFetch<Equipo[]>("/equipos", { params: filtros });
@@ -24,4 +25,8 @@ export function reactivarEquipo(id: number, comentario: string): Promise<Equipo>
 
 export function crearEquipo(datos: NuevoEquipo): Promise<Equipo> {
   return apiFetch<Equipo>("/equipos", { metodo: "POST", cuerpo: datos });
+}
+
+export function actualizarEquipo(id: number, datos: DatosEquipo): Promise<Equipo> {
+  return apiFetch<Equipo>(`/equipos/${id}`, { metodo: "PUT", cuerpo: datos });
 }

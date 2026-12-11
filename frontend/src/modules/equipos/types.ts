@@ -26,3 +26,5 @@ export type NuevoEquipo = {
   modelo?: string | undefined;
   numeroSerie?: string | undefined;
 };
+
+export type DatosEquipo = Omit<NuevoEquipo, "codigo">;

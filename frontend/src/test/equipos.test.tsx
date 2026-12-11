@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
   crearEquipo,
+  actualizarEquipo,
   darDeBajaEquipo,
   listarEquipos,
   listarHistorialEquipo,
@@ -13,6 +14,7 @@ import {
 } from "@/modules/equipos/api";
 import {
   useCrearEquipo,
+  useActualizarEquipo,
   useDarDeBajaEquipo,
   useEquipo,
   useEquipos,
@@ -273,5 +275,50 @@ describe("módulo de equipos", () => {
 
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.error).toMatchObject({ estado: 409, codigo: "RN-09" });
+  });
+
+  it("actualizarEquipo envía un PUT a /api/equipos/{id} con los datos", async () => {
+    fetchMock.mockImplementation(async () => respuestaJson({ ...BOMBA, nombre: "Bomba nueva" }));
+
+    const equipo = await actualizarEquipo(7, { nombre: "Bomba nueva", ubicacionId: 2 });
+
+    expect(equipo.nombre).toBe("Bomba nueva");
+    const [url, peticion] = fetchMock.mock.lastCall as [string, RequestInit];
+    expect(url).toBe("/api/equipos/7");
+    expect(peticion.method).toBe("PUT");
+    expect(JSON.parse(String(peticion.body))).toEqual({ nombre: "Bomba nueva", ubicacionId: 2 });
+  });
+
+  it("useActualizarEquipo refresca el listado cuando termina", async () => {
+    let nombre = BOMBA.nombre;
+    fetchMock.mockImplementation(async (_url: string, peticion?: RequestInit) => {
+      if (peticion?.method === "PUT") {
+        nombre = "Bomba nueva";
+        return respuestaJson({ ...BOMBA, nombre });
+      }
+      return respuestaJson([{ ...BOMBA, nombre }]);
+    });
+    const { result } = renderHook(() => ({ lista: useEquipos(), editar: useActualizarEquipo() }), {
+      wrapper: conCliente(),
+    });
+    await waitFor(() => expect(result.current.lista.data?.[0]?.nombre).toBe(BOMBA.nombre));
+
+    act(() =>
+      result.current.editar.mutate({ id: 7, datos: { nombre: "Bomba nueva", ubicacionId: 2 } }),
+    );
+
+    await waitFor(() => expect(result.current.lista.data?.[0]?.nombre).toBe("Bomba nueva"));
+  });
+
+  it("useActualizarEquipo deja a disposición el error de equipo de baja", async () => {
+    fetchMock.mockImplementation(async () =>
+      respuestaJson({ codigo: "RN-14", detail: "Un equipo de baja no se puede editar." }, 409),
+    );
+    const { result } = renderHook(() => useActualizarEquipo(), { wrapper: conCliente() });
+
+    act(() => result.current.mutate({ id: 7, datos: { nombre: "X", ubicacionId: 2 } }));
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.error).toMatchObject({ estado: 409, codigo: "RN-14" });
   });
 });

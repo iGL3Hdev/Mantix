@@ -17,6 +17,7 @@ import { Route as AppIncidenciasIndexRouteImport } from './routes/app/incidencia
 import { Route as AppOrdenesIndexRouteImport } from './routes/app/ordenes/index'
 import { Route as AppEquiposEquipoIdIndexRouteImport } from './routes/app/equipos/$equipoId/index'
 import { Route as AppEquiposNuevoIndexRouteImport } from './routes/app/equipos/nuevo/index'
+import { Route as AppEquiposEquipoIdEditarIndexRouteImport } from './routes/app/equipos/$equipoId/editar/index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -58,6 +59,12 @@ const AppEquiposNuevoIndexRoute = AppEquiposNuevoIndexRouteImport.update({
   path: '/equipos/nuevo/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppEquiposEquipoIdEditarIndexRoute =
+  AppEquiposEquipoIdEditarIndexRouteImport.update({
+    id: '/equipos/$equipoId/editar/',
+    path: '/equipos/$equipoId/editar/',
+    getParentRoute: () => AppRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -68,6 +75,7 @@ export interface FileRoutesByFullPath {
   '/app/ordenes/': typeof AppOrdenesIndexRoute
   '/app/equipos/$equipoId/': typeof AppEquiposEquipoIdIndexRoute
   '/app/equipos/nuevo/': typeof AppEquiposNuevoIndexRoute
+  '/app/equipos/$equipoId/editar/': typeof AppEquiposEquipoIdEditarIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -77,6 +85,7 @@ export interface FileRoutesByTo {
   '/app/ordenes': typeof AppOrdenesIndexRoute
   '/app/equipos/$equipoId': typeof AppEquiposEquipoIdIndexRoute
   '/app/equipos/nuevo': typeof AppEquiposNuevoIndexRoute
+  '/app/equipos/$equipoId/editar': typeof AppEquiposEquipoIdEditarIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -88,6 +97,7 @@ export interface FileRoutesById {
   '/app/ordenes/': typeof AppOrdenesIndexRoute
   '/app/equipos/$equipoId/': typeof AppEquiposEquipoIdIndexRoute
   '/app/equipos/nuevo/': typeof AppEquiposNuevoIndexRoute
+  '/app/equipos/$equipoId/editar/': typeof AppEquiposEquipoIdEditarIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -100,6 +110,7 @@ export interface FileRouteTypes {
     | '/app/ordenes/'
     | '/app/equipos/$equipoId/'
     | '/app/equipos/nuevo/'
+    | '/app/equipos/$equipoId/editar/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -109,6 +120,7 @@ export interface FileRouteTypes {
     | '/app/ordenes'
     | '/app/equipos/$equipoId'
     | '/app/equipos/nuevo'
+    | '/app/equipos/$equipoId/editar'
   id:
     | '__root__'
     | '/'
@@ -119,6 +131,7 @@ export interface FileRouteTypes {
     | '/app/ordenes/'
     | '/app/equipos/$equipoId/'
     | '/app/equipos/nuevo/'
+    | '/app/equipos/$equipoId/editar/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -184,6 +197,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppEquiposNuevoIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/equipos/$equipoId/editar/': {
+      id: '/app/equipos/$equipoId/editar/'
+      path: '/equipos/$equipoId/editar'
+      fullPath: '/app/equipos/$equipoId/editar/'
+      preLoaderRoute: typeof AppEquiposEquipoIdEditarIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -194,6 +214,7 @@ interface AppRouteChildren {
   AppOrdenesIndexRoute: typeof AppOrdenesIndexRoute
   AppEquiposEquipoIdIndexRoute: typeof AppEquiposEquipoIdIndexRoute
   AppEquiposNuevoIndexRoute: typeof AppEquiposNuevoIndexRoute
+  AppEquiposEquipoIdEditarIndexRoute: typeof AppEquiposEquipoIdEditarIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
@@ -203,6 +224,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppOrdenesIndexRoute: AppOrdenesIndexRoute,
   AppEquiposEquipoIdIndexRoute: AppEquiposEquipoIdIndexRoute,
   AppEquiposNuevoIndexRoute: AppEquiposNuevoIndexRoute,
+  AppEquiposEquipoIdEditarIndexRoute: AppEquiposEquipoIdEditarIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

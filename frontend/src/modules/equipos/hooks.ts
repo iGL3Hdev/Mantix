@@ -2,13 +2,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   crearEquipo,
+  actualizarEquipo,
   darDeBajaEquipo,
   listarEquipos,
   listarHistorialEquipo,
   obtenerEquipo,
   reactivarEquipo,
 } from "@/modules/equipos/api";
-import type { Equipo, FiltrosEquipos } from "@/modules/equipos/types";
+import type { DatosEquipo, Equipo, FiltrosEquipos } from "@/modules/equipos/types";
 
 // Los filtros van en la clave: cada combinación se guarda aparte y, al cambiarlos, se vuelve a pedir.
 export function useEquipos(filtros: FiltrosEquipos = {}) {
@@ -50,6 +51,14 @@ export function useCrearEquipo() {
   const cliente = useQueryClient();
   return useMutation({
     mutationFn: crearEquipo,
+    onSuccess: () => cliente.invalidateQueries({ queryKey: ["equipos"] }),
+  });
+}
+
+export function useActualizarEquipo() {
+  const cliente = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, datos }: { id: number; datos: DatosEquipo }) => actualizarEquipo(id, datos),
     onSuccess: () => cliente.invalidateQueries({ queryKey: ["equipos"] }),
   });
 }

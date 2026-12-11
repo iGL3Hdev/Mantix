@@ -1,7 +1,9 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import { DetalleEquipo } from "@/modules/equipos/components/DetalleEquipo";
+import { useEquipo } from "@/modules/equipos/hooks";
 
 export const Route = createFileRoute("/app/equipos/$equipoId/")({
   head: () => ({ meta: [{ title: "Equipo · Mantix" }] }),
@@ -14,13 +16,16 @@ function Pagina() {
 
   return (
     <div className="space-y-6">
-      <Link
-        to="/app/equipos"
-        className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
-      >
-        <ArrowLeft className="size-4" />
-        Volver a equipos
-      </Link>
+      <div className="flex items-center justify-between">
+        <Link
+          to="/app/equipos"
+          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="size-4" />
+          Volver a equipos
+        </Link>
+        {Number.isInteger(id) && id > 0 && <EnlaceEditar id={id} />}
+      </div>
       {Number.isInteger(id) && id > 0 ? (
         <DetalleEquipo equipoId={id} />
       ) : (
@@ -29,5 +34,18 @@ function Pagina() {
         </p>
       )}
     </div>
+  );
+}
+
+// Lee el equipo de la caché (es la misma consulta que la ficha) para ocultar el botón si está de baja.
+function EnlaceEditar({ id }: { id: number }) {
+  const { data: equipo } = useEquipo(id);
+  if (equipo === undefined || equipo.estado === "BAJA") return null;
+  return (
+    <Button asChild>
+      <Link to="/app/equipos/$equipoId/editar" params={{ equipoId: String(id) }}>
+        Editar
+      </Link>
+    </Button>
   );
 }
