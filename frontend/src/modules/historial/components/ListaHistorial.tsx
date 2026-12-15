@@ -1,7 +1,19 @@
+import type { ReactNode } from "react";
+
 import { formatearFechaHora, legible } from "@/lib/formato";
 import type { EntradaHistorial } from "@/modules/historial/types";
+import { useUsuarios } from "@/modules/usuarios/hooks";
 
-function describir(entrada: EntradaHistorial): string {
+// El historial guarda el id del técnico; aquí se convierte en su nombre. Solo los cambios de
+// técnico montan este componente, así que solo ellos piden la lista de usuarios.
+function NombreUsuario({ id }: { id: string | null }) {
+  const { data: usuarios } = useUsuarios();
+  if (id === null) return <>-</>;
+  const usuario = usuarios?.find((candidato) => candidato.id === Number(id));
+  return <>{usuario?.nombre ?? `Usuario ${id}`}</>;
+}
+
+function describir(entrada: EntradaHistorial): ReactNode {
   const cambio = `${legible(entrada.valorAnterior)} → ${legible(entrada.valorNuevo)}`;
   switch (entrada.accion) {
     case "ALTA":
@@ -11,7 +23,12 @@ function describir(entrada: EntradaHistorial): string {
     case "CAMBIO_PRIORIDAD":
       return `Prioridad: ${cambio}`;
     case "CAMBIO_TECNICO":
-      return `Cambio de técnico`;
+      return (
+        <>
+          Técnico: <NombreUsuario id={entrada.valorAnterior} /> →{" "}
+          <NombreUsuario id={entrada.valorNuevo} />
+        </>
+      );
   }
 }
 
