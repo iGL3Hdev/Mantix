@@ -20,6 +20,9 @@ type DialogoMotivoProps = {
   descripcion: string;
   etiquetaConfirmar: string;
   enviar: (motivo: string) => Promise<unknown>;
+  // Cómo se llama el texto que se pide ("Motivo" por defecto) y cuánto puede medir.
+  campo?: string | undefined;
+  maxCaracteres?: number | undefined;
 };
 
 // Un botón que abre un diálogo pidiendo el motivo (obligatorio) de una acción.
@@ -29,6 +32,8 @@ export function DialogoMotivo({
   descripcion,
   etiquetaConfirmar,
   enviar,
+  campo = "Motivo",
+  maxCaracteres = 500,
 }: DialogoMotivoProps) {
   const idMotivo = useId();
   const [abierto, setAbierto] = useState(false);
@@ -68,11 +73,11 @@ export function DialogoMotivo({
           <DialogDescription>{descripcion}</DialogDescription>
         </DialogHeader>
         <div className="space-y-2">
-          <Label htmlFor={idMotivo}>Motivo</Label>
+          <Label htmlFor={idMotivo}>{campo}</Label>
           <Textarea
             id={idMotivo}
             value={motivo}
-            maxLength={500}
+            maxLength={maxCaracteres}
             onChange={(evento) => setMotivo(evento.target.value)}
           />
           {error !== null && (

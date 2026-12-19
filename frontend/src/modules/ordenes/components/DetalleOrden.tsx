@@ -1,7 +1,20 @@
 import { formatearFechaHora } from "@/lib/formato";
 import { ListaHistorial } from "@/modules/historial/components/ListaHistorial";
 import { ETIQUETA_ESTADO_ORDEN } from "@/modules/ordenes/etiquetas";
-import { useHistorialOrden, useOrden } from "@/modules/ordenes/hooks";
+import { useAccionOrden, useHistorialOrden, useOrden } from "@/modules/ordenes/hooks";
+import { Button } from "@/components/ui/button";
+import { mensajeDeError } from "@/lib/errores";
+import { DialogoMotivo } from "@/components/DialogoMotivo";
+import {
+  asignarOrden,
+  cancelarOrden,
+  empezarOrden,
+  reasignarOrden,
+  rechazarOrden,
+  resolverOrden,
+  validarOrden,
+} from "@/modules/ordenes/api";
+import { DialogoTecnico } from "@/modules/ordenes/components/DialogoTecnico";
 
 function fechaOGuion(fecha: string | null) {
   return fecha === null ? "—" : formatearFechaHora(fecha);
@@ -10,6 +23,23 @@ function fechaOGuion(fecha: string | null) {
 export function DetalleOrden({ ordenId }: { ordenId: number }) {
   const { data: orden, isPending, isError } = useOrden(ordenId);
   const { data: historial } = useHistorialOrden(ordenId);
+  const empezar = useAccionOrden(empezarOrden);
+  const validar = useAccionOrden(validarOrden);
+  const asignar = useAccionOrden(({ id, tecnicoId }: { id: number; tecnicoId: number }) =>
+    asignarOrden(id, tecnicoId),
+  );
+  const reasignar = useAccionOrden(({ id, tecnicoId }: { id: number; tecnicoId: number }) =>
+    reasignarOrden(id, tecnicoId),
+  );
+  const resolver = useAccionOrden(({ id, texto }: { id: number; texto: string }) =>
+    resolverOrden(id, texto),
+  );
+  const rechazar = useAccionOrden(({ id, texto }: { id: number; texto: string }) =>
+    rechazarOrden(id, texto),
+  );
+  const cancelar = useAccionOrden(({ id, texto }: { id: number; texto: string }) =>
+    cancelarOrden(id, texto),
+  );
 
   if (isPending) {
     return <p className="text-sm text-muted-foreground">Cargando orden…</p>;
@@ -22,6 +52,8 @@ export function DetalleOrden({ ordenId }: { ordenId: number }) {
     );
   }
 
+  const error = empezar.error ?? validar.error;
+  const trabajando = empezar.isPending || validar.isPending;
   const ficha: [string, string][] = [
     ["Incidencia", orden.incidencia.titulo],
     ["Equipo", `${orden.equipo.codigo} · ${orden.equipo.nombre}`],
@@ -49,6 +81,81 @@ export function DetalleOrden({ ordenId }: { ordenId: number }) {
             </div>
           ))}
         </dl>
+        <div className="flex gap-2">
+          {orden.estado === "PENDIENTE" && (
+            <DialogoTecnico
+              etiqueta="Asignar"
+              titulo="Asignar técnico"
+              descripcion="Elige quién hará el trabajo."
+              etiquetaConfirmar="Confirmar asignación"
+              enviar={(tecnicoId) => asignar.mutateAsync({ id: orden.id, tecnicoId })}
+            />
+          )}
+          {orden.estado === "ASIGNADA" && (
+            <DialogoTecnico
+              etiqueta="Reasignar"
+              titulo="Reasignar técnico"
+              descripcion="Elige el nuevo técnico de la orden."
+              etiquetaConfirmar="Confirmar reasignación"
+              actual={orden.tecnico?.id}
+              enviar={(tecnicoId) => reasignar.mutateAsync({ id: orden.id, tecnicoId })}
+            />
+          )}
+          {orden.estado === "ASIGNADA" && (
+            <Button
+              variant="outline"
+              disabled={trabajando}
+              onClick={() => empezar.mutate(orden.id)}
+            >
+              Empezar
+            </Button>
+          )}
+          {orden.estado === "RESUELTA" && (
+            <Button
+              variant="outline"
+              disabled={trabajando}
+              onClick={() => validar.mutate(orden.id)}
+            >
+              Validar
+            </Button>
+          )}
+          {orden.estado === "EN_CURSO" && (
+            <DialogoMotivo
+              etiqueta="Resolver"
+              titulo="Resolver la orden"
+              descripcion="Describe qué se ha hecho. El responsable la validará o la rechazará."
+              etiquetaConfirmar="Confirmar resolución"
+              campo="Resolución"
+              maxCaracteres={5000}
+              enviar={(texto) => resolver.mutateAsync({ id: orden.id, texto })}
+            />
+          )}
+          {orden.estado === "RESUELTA" && (
+            <DialogoMotivo
+              etiqueta="Rechazar"
+              titulo="Rechazar la resolución"
+              descripcion="La orden volverá a estar en curso. Indica por qué se rechaza."
+              etiquetaConfirmar="Confirmar rechazo"
+              enviar={(texto) => rechazar.mutateAsync({ id: orden.id, texto })}
+            />
+          )}
+          {(orden.estado === "PENDIENTE" ||
+            orden.estado === "ASIGNADA" ||
+            orden.estado === "EN_CURSO") && (
+            <DialogoMotivo
+              etiqueta="Cancelar"
+              titulo="Cancelar la orden"
+              descripcion="La incidencia volverá a estar abierta. Indica por qué se cancela la orden."
+              etiquetaConfirmar="Confirmar cancelación"
+              enviar={(texto) => cancelar.mutateAsync({ id: orden.id, texto })}
+            />
+          )}
+        </div>
+        {error !== null && (
+          <p role="alert" className="text-sm text-destructive">
+            {mensajeDeError(error)}
+          </p>
+        )}
       </section>
       <section className="space-y-3">
         <h2 className="font-display text-lg font-semibold text-foreground">Historial</h2>

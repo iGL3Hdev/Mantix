@@ -1,3 +1,4 @@
+import { apiFetch } from "@/lib/api-client";
 import type { EstadoOrden } from "@/modules/incidencias/types";
 
 export type Orden = {
@@ -19,3 +20,13 @@ export type FiltrosOrdenes = {
   tecnicoId?: number;
   incidenciaId?: number;
 };
+
+export type NuevaOrden = {
+  incidenciaId: number;
+  descripcion: string;
+  tecnicoId?: number | undefined;
+};
+
+export function crearOrden(datos: NuevaOrden): Promise<Orden> {
+  return apiFetch<Orden>("/ordenes", { metodo: "POST", cuerpo: datos });
+}

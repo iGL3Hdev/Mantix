@@ -115,6 +115,24 @@ describe("DetalleIncidencia", () => {
     rechazo = null;
     fetchMock.mockReset();
     fetchMock.mockImplementation(async (url: string, peticion?: RequestInit) => {
+      if (url === "/api/usuarios") return respuestaJson([]);
+      if (url === "/api/ordenes" && peticion?.method === "POST") {
+        if (rechazo !== null) {
+          return respuestaJson({ codigo: rechazo.codigo, detail: rechazo.detail }, rechazo.estado);
+        }
+        const cuerpo = JSON.parse(String(peticion.body)) as { incidenciaId: number };
+        const actual = actuales[cuerpo.incidenciaId] as IncidenciaDetalle;
+        actuales[cuerpo.incidenciaId] = {
+          ...actual,
+          estado: "EN_CURSO",
+          ordenActivaId: 20,
+          ordenes: [
+            ...actual.ordenes,
+            { id: 20, estado: "PENDIENTE", tecnico: null, fechaCreacion: "2026-10-18T10:00:00Z" },
+          ],
+        };
+        return respuestaJson({ id: 20 }, 201);
+      }
       const accion = /^\/api\/incidencias\/(\d+)\/(descartar|reabrir|prioridad)$/.exec(url);
       if (accion && peticion?.method === "POST") {
         if (rechazo !== null) {
@@ -398,6 +416,67 @@ describe("DetalleIncidencia", () => {
         expect(screen.getByRole("dialog")).toBeTruthy();
         const selector = within(dialogo).getByLabelText("Prioridad") as HTMLSelectElement;
         expect(selector.value).toBe("CRITICA");
+      });
+    });
+
+    describe("crear orden", () => {
+      it("se ofrece solo en las incidencias abiertas", async () => {
+        pintar(6);
+        expect(await screen.findByRole("button", { name: "Crear orden" })).toBeTruthy();
+        cleanup();
+
+        pintar(5);
+        await screen.findByRole("heading", { name: "Fuga en el sello" });
+        expect(screen.queryByRole("button", { name: "Crear orden" })).toBeNull();
+        cleanup();
+
+        pintar(8);
+        await screen.findByRole("heading", { name: "Cable pelado" });
+        expect(screen.queryByRole("button", { name: "Crear orden" })).toBeNull();
+      });
+
+      it("crea la orden con la descripción y refresca la ficha", async () => {
+        pintar(6);
+        fireEvent.click(await screen.findByRole("button", { name: "Crear orden" }));
+        const dialogo = await screen.findByRole("dialog", { name: "Crear orden de trabajo" });
+        fireEvent.change(within(dialogo).getByRole("textbox", { name: "Descripción" }), {
+          target: { value: "  Revisar los rodamientos.  " },
+        });
+
+        fireEvent.click(within(dialogo).getByRole("button", { name: "Guardar orden" }));
+
+        await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+        const [url, peticion] = peticionesPost()[0] as [string, RequestInit];
+        expect(url).toBe("/api/ordenes");
+        expect(JSON.parse(String(peticion.body))).toEqual({
+          incidenciaId: 6,
+          descripcion: "Revisar los rodamientos.",
+        });
+        await waitFor(() => expect(valorDe("Estado")).toBe("En curso"));
+        const lista = await screen.findByRole("list", { name: "Órdenes" });
+        expect(within(lista).getByText("Orden 20 · Pendiente · Sin asignar")).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "Crear orden" })).toBeNull();
+      });
+
+      it("si la API rechaza la orden, enseña el motivo y deja el diálogo abierto", async () => {
+        rechazo = {
+          estado: 409,
+          codigo: "RN-19",
+          detail: "Solo se puede crear una orden para una incidencia abierta.",
+        };
+        pintar(6);
+        fireEvent.click(await screen.findByRole("button", { name: "Crear orden" }));
+        const dialogo = await screen.findByRole("dialog", { name: "Crear orden de trabajo" });
+        fireEvent.change(within(dialogo).getByRole("textbox", { name: "Descripción" }), {
+          target: { value: "Revisar los rodamientos." },
+        });
+
+        fireEvent.click(within(dialogo).getByRole("button", { name: "Guardar orden" }));
+
+        expect((await within(dialogo).findByRole("alert")).textContent).toContain(
+          "Solo se puede crear una orden para una incidencia abierta.",
+        );
+        expect(screen.getByRole("dialog")).toBeTruthy();
       });
     });
   });

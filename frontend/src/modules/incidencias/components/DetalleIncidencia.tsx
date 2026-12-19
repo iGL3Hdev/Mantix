@@ -10,6 +10,8 @@ import {
 } from "@/modules/incidencias/hooks";
 import { DialogoMotivo } from "@/components/DialogoMotivo";
 import { DialogoPrioridad } from "@/modules/incidencias/components/DialogoPrioridad";
+import { DialogoOrden } from "@/modules/ordenes/components/DialogoOrden";
+import { useCrearOrden } from "@/modules/ordenes/hooks";
 
 export function DetalleIncidencia({ incidenciaId }: { incidenciaId: number }) {
   const { data: incidencia, isPending, isError } = useIncidencia(incidenciaId);
@@ -17,6 +19,7 @@ export function DetalleIncidencia({ incidenciaId }: { incidenciaId: number }) {
   const descartar = useDescartarIncidencia();
   const reabrir = useReabrirIncidencia();
   const cambiarPrioridad = useCambiarPrioridadIncidencia();
+  const crearOrden = useCrearOrden();
 
   if (isPending) {
     return <p className="text-sm text-muted-foreground">Cargando incidencia…</p>;
@@ -57,6 +60,13 @@ export function DetalleIncidencia({ incidenciaId }: { incidenciaId: number }) {
               actual={incidencia.prioridad}
               enviar={(prioridad, comentario) =>
                 cambiarPrioridad.mutateAsync({ id: incidencia.id, prioridad, comentario })
+              }
+            />
+          )}
+          {incidencia.estado === "ABIERTA" && (
+            <DialogoOrden
+              enviar={(descripcion, tecnicoId) =>
+                crearOrden.mutateAsync({ incidenciaId: incidencia.id, descripcion, tecnicoId })
               }
             />
           )}
