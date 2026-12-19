@@ -9,3 +9,6 @@
 *.sln
 *.sw?
 node_modules
+
+# Variables de entorno locales (las de ejemplo van en .env.example)
+.env

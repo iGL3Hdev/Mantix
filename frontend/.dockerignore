@@ -1,0 +1,13 @@
+# Lo que no hace falta para construir la imagen (y haría el contexto muy pesado).
+node_modules
+.output
+dist
+dist-ssr
+.nitro
+.tanstack
+.git
+*.log
+*.local
+.env*
+.vscode
+.idea

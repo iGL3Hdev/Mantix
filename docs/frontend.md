@@ -150,8 +150,15 @@ Convenciones de los tests:
 - Los componentes con `<Link>` necesitan un router: se monta uno mínimo en el test. Las rutas completas se prueban con `createRouter({ routeTree, history: createMemoryHistory })`.
 - Se busca por rol y nombre accesible (`getByRole`), igual que lo haría una persona con un lector de pantalla.
 
+## Ejecución con Docker
+
+`docker compose up -d` en la raíz del repositorio levanta la base de datos, el backend y el frontend (ver `docker-compose.yml`). El frontend se sirve en el puerto 3000 (`FRONTEND_PORT`).
+
+- `frontend/Dockerfile` compila con Node 22 y la imagen final solo lleva `.output` (el servidor de Nitro), ejecutado sin root.
+- El proxy de `/api` lo fija Nitro **al compilar**: el `Dockerfile` recibe `API_URL` (en el compose, `http://backend:8080`, el nombre del servicio en la red de Docker) y `vite.config.ts` lo lee. En desarrollo no hay variable y se usa `http://localhost:8080`. Si el backend cambia de nombre o de puerto, hay que reconstruir la imagen.
+- `vite build` falla en algunas instalaciones de Windows (error `EISDIR … readlink` al rastrear `node_modules`); dentro de Docker compila sin problema, que es donde se construye.
+
 ## Pendiente
 
 - Permisos por perfil en la interfaz y login real (fase 2).
 - Paginación y ordenación en los listados (fase 2).
-- Dockerfile del frontend y su servicio en `docker-compose` (paso 5); el proxy de `/api` tendrá que apuntar al nombre del servicio del backend en lugar de `localhost:8080`.

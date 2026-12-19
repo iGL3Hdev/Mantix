@@ -1,0 +1,59 @@
+# El nombre agrupa todos los contenedores del proyecto bajo "mantix" en Docker.
+name: mantix
+
+services:
+  db:
+    image: mysql:8.4
+    container_name: mantix-db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    ports:
+      - "${DB_PORT:-3309}:3306"
+    volumes:
+      - datos:/var/lib/mysql
+    healthcheck:
+      # $$ evita que Compose sustituya la variable: la lee el propio contenedor.
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p\"$$MYSQL_ROOT_PASSWORD\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  backend:
+    build: ./backend
+    image: mantix-backend
+    container_name: mantix-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # Dentro de la red de Docker, la base de datos se llama "db" y escucha en el 3306.
+      DB_URL: jdbc:mysql://db:3306/${MYSQL_DATABASE}
+      DB_USER: ${MYSQL_USER}
+      DB_PASSWORD: ${MYSQL_PASSWORD}
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # A dónde reenvía /api el servidor del frontend: el servicio "backend" de esta misma red.
+        API_URL: http://backend:8080
+    image: mantix-frontend
+    container_name: mantix-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+
+volumes:
+  datos:
+    # Mismo nombre que el volumen que ya tienes, para conservar los datos de prueba.
+    name: mantix-datos

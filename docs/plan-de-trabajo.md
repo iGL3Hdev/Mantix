@@ -190,10 +190,10 @@ Archivos:
 Tareas:
 
 - [x] Decidir dónde va `docker-compose.yml`: en la raíz del repositorio (decidido con el repositorio único).
-- [ ] `Dockerfile` del backend (build Maven en varias etapas).
-- [ ] `Dockerfile` del frontend.
-- [ ] `docker-compose.yml` con MySQL (volumen y healthcheck), backend y frontend.
-- [ ] `.env.example` con las variables necesarias.
+- [x] `Dockerfile` del backend (build Maven en varias etapas): JDK 21 para compilar y JRE 21 para ejecutar, sin tests en la imagen y con un usuario que no es root; `.dockerignore` incluido. Comprobado: Flyway reconoce el esquema existente y la API responde dentro de Docker.
+- [x] `Dockerfile` del frontend: compila con Node 22 y ejecuta solo `.output` con el servidor de Nitro, sin root. El destino del proxy de `/api` se fija al construir (`ARG API_URL`, por defecto `http://backend:8080` en la imagen) y sigue siendo `localhost:8080` en desarrollo. Comprobado: la landing, `/app/...` y `/api` (con su cabecera `X-Usuario-Id` y los errores de la API) responden a través del contenedor.
+- [x] `docker-compose.yml` con MySQL (volumen `mantix-datos` y healthcheck), backend y frontend, agrupados bajo el proyecto `mantix`; el backend espera a que la base esté sana.
+- [x] `.env.example` con las variables necesarias (`.env` ignorado por Git).
 - [ ] Repasar cada criterio `CA-xx` de `docs/backend.md` y marcarlo.
 - [ ] Etiquetar `v1.0-mvp`.
 
@@ -306,5 +306,6 @@ Cada una se elige por separado y solo si aporta algo nuevo que aprender.
 | 2026-12-15 | 4    | Módulo de órdenes, lectura y ficha: tipos (`Orden`, `FiltrosOrdenes`), `listarOrdenes`/`obtenerOrden`/`listarHistorialOrden` con sus hooks (clave `"ordenes"`), `ListadoOrdenes` (filtros por estado y por técnico, este con los técnicos activos de `useUsuarios`) en `/app/ordenes`, `DetalleOrden` en `/app/ordenes/$ordenId` y enlace «Orden N» desde el listado. `ListaHistorial` traduce los ids de `CAMBIO_TECNICO` a nombres, y solo esas entradas piden los usuarios para no tocar las peticiones de equipos e incidencias. 219 tests en verde | |
 | 2026-12-19 | 4    | Alta de orden desde la incidencia: `crearOrden`/`useCrearOrden` (refresca órdenes e incidencias, RN-18), `DialogoOrden` (descripción obligatoria y técnico opcional entre los técnicos activos; el rechazo de la API, p. ej. RN-19, se muestra en el diálogo) y botón «Crear orden» en la ficha de la incidencia `ABIERTA`. 231 tests en verde | |
 | 2026-12-19 | 4    | Acciones de estado de la orden: las siete llamadas (`asignarOrden`… `cancelarOrden`, con una auxiliar común) y `useAccionOrden`, que al terminar refresca órdenes, incidencias **y equipos** (validar repone el equipo, RN-11). En la ficha: «Asignar» (`PENDIENTE`) y «Reasignar» (`ASIGNADA`) con `DialogoTecnico` (solo técnicos activos; al reasignar no ofrece al actual, RN-24), «Empezar» (`ASIGNADA`) y «Validar» (`RESUELTA`) directos, y «Resolver» (`EN_CURSO`), «Rechazar» (`RESUELTA`) y «Cancelar» (`PENDIENTE`, `ASIGNADA`, `EN_CURSO`) con `DialogoMotivo`, que ahora admite el nombre del campo y su límite. Los rechazos de la API (RN-06, RN-23, RN-24…) se muestran en el diálogo o en un aviso. Módulo de órdenes completo. 266 tests en verde | |
+| 2026-12-19 | 5    | Docker: `docker-compose.yml` en la raíz con `db` (MySQL 8.4, volumen `mantix-datos` conservado del contenedor anterior, healthcheck), `backend` (imagen en dos etapas con JDK 21 y JRE 21; usa `DB_URL`/`DB_USER`/`DB_PASSWORD`) y `frontend` (Node 22, servidor de Nitro). Nombres fijos `mantix-db`, `mantix-backend` y `mantix-frontend` bajo el proyecto `mantix`. `vite build` falla en Windows (`readlink` sobre un directorio de `tslib`, en el paso de rastreo de Nitro) pero compila bien dentro de Docker; no afecta al desarrollo con `npm run dev` | |
 | 2026-12-19 | 4    | Prueba a mano del flujo completo contra el backend real (equipo, incidencia crítica con avería, orden, empezar, resolver, validar, cierre y equipo operativo; rechazos por permisos): todo correcto. Único punto de fricción: «Empezar» se ofrece a cualquier usuario y solo puede el técnico asignado (RN-06); se deja para la fase 2 junto con los permisos por perfil | |
 | 2026-10-18 | 1    | Se quita la etiqueta `v0.1-landing` de los criterios de cierre. Paso cerrado | `40276b1` |
