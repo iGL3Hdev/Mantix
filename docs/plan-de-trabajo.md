@@ -156,8 +156,8 @@ Tareas:
 - [x] Módulo de incidencias: listado con filtros, ficha con órdenes e historial, alta y acciones (cambio de prioridad, descartar, reabrir).
 - [x] Módulo de órdenes: listado con filtros, ficha con historial, alta desde la incidencia y acciones de estado (asignar, reasignar, empezar, resolver, validar, rechazar, cancelar).
 - [x] Selector de usuario/perfil simulado (sin login real hasta la fase 2).
-- [ ] Llamadas a la API: `src/lib/api-client.ts` (hecho, con test) y proxy de `/api` hacia `localhost:8080` con `routeRules` de Nitro en `vite.config.ts` (comprobado a mano: los errores del backend llegan con su estado y su `codigo`).
-- [ ] Tests de los componentes con lógica (formularios y cambio de estado).
+- [x] Llamadas a la API: `src/lib/api-client.ts` (hecho, con test) y proxy de `/api` hacia `localhost:8080` con `routeRules` de Nitro en `vite.config.ts` (comprobado a mano: los errores del backend llegan con su estado y su `codigo`).
+- [x] Tests de los componentes con lógica (formularios y cambio de estado): hechos módulo a módulo (formularios de equipo e incidencia, diálogos de motivo, prioridad, orden y técnico, y las acciones de las fichas).
 
 Archivos:
 
@@ -218,6 +218,7 @@ Se detalla al cerrar la fase 1.
 
 - [ ] Spring Security: autenticación y permisos por perfil (técnico, responsable).
 - [ ] Login real en el frontend y rutas protegidas.
+- [ ] Frontend: enseñar solo las acciones que permite el perfil del usuario (hoy salen todas y la API rechaza las que no corresponden). Detectado en la prueba a mano: «Empezar» y «Resolver» solo las puede hacer el técnico asignado (RN-06) y el error aparece después de pulsar; las del responsable (crear orden, asignar, validar, descartar…) no deberían salir a un técnico. Valorar un filtro «Mis órdenes» en el listado.
 - [ ] Paginación y ordenación en listados (API y tablas).
 - [ ] Validación y respuestas de error homogéneas ante datos erróneos.
 - [ ] Indicadores: tiempos de resolución y equipos con más incidencias (se especifican en `docs/backend.md`).
@@ -305,4 +306,5 @@ Cada una se elige por separado y solo si aporta algo nuevo que aprender.
 | 2026-12-15 | 4    | Módulo de órdenes, lectura y ficha: tipos (`Orden`, `FiltrosOrdenes`), `listarOrdenes`/`obtenerOrden`/`listarHistorialOrden` con sus hooks (clave `"ordenes"`), `ListadoOrdenes` (filtros por estado y por técnico, este con los técnicos activos de `useUsuarios`) en `/app/ordenes`, `DetalleOrden` en `/app/ordenes/$ordenId` y enlace «Orden N» desde el listado. `ListaHistorial` traduce los ids de `CAMBIO_TECNICO` a nombres, y solo esas entradas piden los usuarios para no tocar las peticiones de equipos e incidencias. 219 tests en verde | |
 | 2026-12-19 | 4    | Alta de orden desde la incidencia: `crearOrden`/`useCrearOrden` (refresca órdenes e incidencias, RN-18), `DialogoOrden` (descripción obligatoria y técnico opcional entre los técnicos activos; el rechazo de la API, p. ej. RN-19, se muestra en el diálogo) y botón «Crear orden» en la ficha de la incidencia `ABIERTA`. 231 tests en verde | |
 | 2026-12-19 | 4    | Acciones de estado de la orden: las siete llamadas (`asignarOrden`… `cancelarOrden`, con una auxiliar común) y `useAccionOrden`, que al terminar refresca órdenes, incidencias **y equipos** (validar repone el equipo, RN-11). En la ficha: «Asignar» (`PENDIENTE`) y «Reasignar» (`ASIGNADA`) con `DialogoTecnico` (solo técnicos activos; al reasignar no ofrece al actual, RN-24), «Empezar» (`ASIGNADA`) y «Validar» (`RESUELTA`) directos, y «Resolver» (`EN_CURSO`), «Rechazar» (`RESUELTA`) y «Cancelar» (`PENDIENTE`, `ASIGNADA`, `EN_CURSO`) con `DialogoMotivo`, que ahora admite el nombre del campo y su límite. Los rechazos de la API (RN-06, RN-23, RN-24…) se muestran en el diálogo o en un aviso. Módulo de órdenes completo. 266 tests en verde | |
+| 2026-12-19 | 4    | Prueba a mano del flujo completo contra el backend real (equipo, incidencia crítica con avería, orden, empezar, resolver, validar, cierre y equipo operativo; rechazos por permisos): todo correcto. Único punto de fricción: «Empezar» se ofrece a cualquier usuario y solo puede el técnico asignado (RN-06); se deja para la fase 2 junto con los permisos por perfil | |
 | 2026-10-18 | 1    | Se quita la etiqueta `v0.1-landing` de los criterios de cierre. Paso cerrado | `40276b1` |
