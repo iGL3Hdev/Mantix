@@ -12,6 +12,7 @@ import { DialogoMotivo } from "@/components/DialogoMotivo";
 import { DialogoPrioridad } from "@/modules/incidencias/components/DialogoPrioridad";
 import { DialogoOrden } from "@/modules/ordenes/components/DialogoOrden";
 import { useCrearOrden } from "@/modules/ordenes/hooks";
+import { usePermisos } from "@/modules/usuarios/permisos";
 
 export function DetalleIncidencia({ incidenciaId }: { incidenciaId: number }) {
   const { data: incidencia, isPending, isError } = useIncidencia(incidenciaId);
@@ -20,6 +21,7 @@ export function DetalleIncidencia({ incidenciaId }: { incidenciaId: number }) {
   const reabrir = useReabrirIncidencia();
   const cambiarPrioridad = useCambiarPrioridadIncidencia();
   const crearOrden = useCrearOrden();
+  const { puedeGestionar } = usePermisos();
 
   if (isPending) {
     return <p className="text-sm text-muted-foreground">Cargando incidencia…</p>;
@@ -55,22 +57,23 @@ export function DetalleIncidencia({ incidenciaId }: { incidenciaId: number }) {
           ))}
         </dl>
         <div className="flex gap-2">
-          {(incidencia.estado === "ABIERTA" || incidencia.estado === "EN_CURSO") && (
-            <DialogoPrioridad
-              actual={incidencia.prioridad}
-              enviar={(prioridad, comentario) =>
-                cambiarPrioridad.mutateAsync({ id: incidencia.id, prioridad, comentario })
-              }
-            />
-          )}
-          {incidencia.estado === "ABIERTA" && (
+          {puedeGestionar &&
+            (incidencia.estado === "ABIERTA" || incidencia.estado === "EN_CURSO") && (
+              <DialogoPrioridad
+                actual={incidencia.prioridad}
+                enviar={(prioridad, comentario) =>
+                  cambiarPrioridad.mutateAsync({ id: incidencia.id, prioridad, comentario })
+                }
+              />
+            )}
+          {puedeGestionar && incidencia.estado === "ABIERTA" && (
             <DialogoOrden
               enviar={(descripcion, tecnicoId) =>
                 crearOrden.mutateAsync({ incidenciaId: incidencia.id, descripcion, tecnicoId })
               }
             />
           )}
-          {incidencia.estado === "ABIERTA" && (
+          {puedeGestionar && incidencia.estado === "ABIERTA" && (
             <DialogoMotivo
               etiqueta="Descartar"
               titulo="Descartar la incidencia"
@@ -79,7 +82,7 @@ export function DetalleIncidencia({ incidenciaId }: { incidenciaId: number }) {
               enviar={(motivo) => descartar.mutateAsync({ id: incidencia.id, comentario: motivo })}
             />
           )}
-          {incidencia.estado === "CERRADA" && (
+          {puedeGestionar && incidencia.estado === "CERRADA" && (
             <DialogoMotivo
               etiqueta="Reabrir"
               titulo="Reabrir la incidencia"

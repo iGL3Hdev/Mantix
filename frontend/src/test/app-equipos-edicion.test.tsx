@@ -1,8 +1,9 @@
 import { QueryClient } from "@tanstack/react-query";
 import { RouterProvider, createMemoryHistory, createRouter } from "@tanstack/react-router";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { setUsuarioId } from "@/lib/usuario-actual";
 import type { Equipo } from "@/modules/equipos/types";
 import { routeTree } from "@/routeTree.gen";
 
@@ -18,6 +19,10 @@ const ORIGINAL: Equipo = {
   fechaAlta: "2026-12-07",
 };
 
+const USUARIOS = [
+  { id: 1, nombre: "Luis Gómez", email: "luis@mantix.test", perfil: "RESPONSABLE", activo: true },
+  { id: 2, nombre: "Ana Ruiz", email: "ana@mantix.test", perfil: "TECNICO", activo: true },
+];
 const fetchMock = vi.fn();
 // El equipo tal como lo tiene el "servidor"; el PUT lo modifica.
 let actual: Equipo;
@@ -57,6 +62,7 @@ describe("Edición de equipo en la aplicación", () => {
       if (url === "/api/ubicaciones") {
         return respuestaJson([{ id: 2, nombre: "Planta 1 – Zona B", descripcion: null }]);
       }
+      if (url === "/api/usuarios") return respuestaJson(USUARIOS);
       if (url === "/api/equipos/11/historial") return respuestaJson([]);
       if (url === "/api/equipos/11") return respuestaJson(actual);
       return respuestaJson([]);
@@ -122,6 +128,17 @@ describe("Edición de equipo en la aplicación", () => {
     actual = { ...ORIGINAL, estado: "BAJA" };
     await pintarEn("/app/equipos/11");
     await screen.findByRole("heading", { name: "Etiquetadora" });
+
+    expect(screen.queryByRole("link", { name: "Editar" })).toBeNull();
+  });
+
+  it("la ficha no ofrece editar a un técnico", async () => {
+    setUsuarioId(2);
+    await pintarEn("/app/equipos/11");
+    await screen.findByRole("heading", { name: "Etiquetadora" });
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([url]) => url === "/api/usuarios")).toBe(true),
+    );
 
     expect(screen.queryByRole("link", { name: "Editar" })).toBeNull();
   });

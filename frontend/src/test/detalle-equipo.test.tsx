@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { DetalleEquipo } from "@/modules/equipos/components/DetalleEquipo";
+import { setUsuarioId } from "@/lib/usuario-actual";
 import type { Equipo } from "@/modules/equipos/types";
 import type { EntradaHistorial } from "@/modules/historial/types";
 
@@ -62,6 +63,10 @@ const HISTORIAL: EntradaHistorial[] = [
   },
 ];
 
+const USUARIOS = [
+  { id: 1, nombre: "Luis Gómez", email: "luis@mantix.test", perfil: "RESPONSABLE", activo: true },
+  { id: 2, nombre: "Ana Ruiz", email: "ana@mantix.test", perfil: "TECNICO", activo: true },
+];
 const fetchMock = vi.fn();
 // Los equipos "de la base de datos": las bajas y reactivaciones los modifican.
 let equipos: Record<number, Equipo>;
@@ -100,6 +105,7 @@ describe("DetalleEquipo", () => {
     rechazo = null;
     fetchMock.mockReset();
     fetchMock.mockImplementation(async (url: string, peticion?: RequestInit) => {
+      if (url === "/api/usuarios") return respuestaJson(USUARIOS);
       const accion = /^\/api\/equipos\/(\d+)\/(baja|reactivar)$/.exec(url);
       if (accion && peticion?.method === "POST") {
         if (rechazo !== null) return respuestaJson(rechazo, rechazo.estado);
@@ -280,6 +286,44 @@ describe("DetalleEquipo", () => {
       fireEvent.click(within(dialogo).getByRole("button", { name: "Confirmar baja" }));
 
       expect((await within(dialogo).findByRole("alert")).textContent).toContain("Elige un usuario");
+    });
+  });
+
+  describe("según el usuario", () => {
+    it("el responsable puede dar de baja un equipo operativo", async () => {
+      setUsuarioId(1);
+      pintar(7);
+
+      expect(await screen.findByRole("button", { name: "Dar de baja" })).toBeTruthy();
+    });
+
+    it("el responsable puede reactivar un equipo de baja", async () => {
+      setUsuarioId(1);
+      pintar(9);
+
+      expect(await screen.findByRole("button", { name: "Reactivar" })).toBeTruthy();
+    });
+
+    it("un técnico no puede dar de baja ni reactivar", async () => {
+      setUsuarioId(2);
+      pintar(7);
+      await screen.findByRole("heading", { name: "Bomba de agua principal" });
+      await waitFor(() =>
+        expect(fetchMock.mock.calls.some(([url]) => url === "/api/usuarios")).toBe(true),
+      );
+
+      expect(screen.queryByRole("button", { name: "Dar de baja" })).toBeNull();
+    });
+
+    it("un técnico no puede reactivar un equipo de baja", async () => {
+      setUsuarioId(2);
+      pintar(9);
+      await screen.findByRole("heading", { name: "Cinta transportadora" });
+      await waitFor(() =>
+        expect(fetchMock.mock.calls.some(([url]) => url === "/api/usuarios")).toBe(true),
+      );
+
+      expect(screen.queryByRole("button", { name: "Reactivar" })).toBeNull();
     });
   });
 });

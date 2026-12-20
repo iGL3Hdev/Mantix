@@ -7,12 +7,14 @@ import {
   useReactivarEquipo,
 } from "@/modules/equipos/hooks";
 import { ListaHistorial } from "@/modules/historial/components/ListaHistorial";
+import { usePermisos } from "@/modules/usuarios/permisos";
 
 export function DetalleEquipo({ equipoId }: { equipoId: number }) {
   const { data: equipo, isPending, isError } = useEquipo(equipoId);
   const { data: historial } = useHistorialEquipo(equipoId);
   const darDeBaja = useDarDeBajaEquipo();
   const reactivar = useReactivarEquipo();
+  const { puedeGestionar } = usePermisos();
 
   if (isPending) {
     return <p className="text-sm text-muted-foreground">Cargando equipo…</p>;
@@ -40,7 +42,7 @@ export function DetalleEquipo({ equipoId }: { equipoId: number }) {
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="font-display text-2xl font-semibold text-foreground">{equipo.nombre}</h1>
-          {equipo.estado === "OPERATIVO" && (
+          {puedeGestionar && equipo.estado === "OPERATIVO" && (
             <DialogoMotivo
               etiqueta="Dar de baja"
               titulo="Dar de baja el equipo"
@@ -49,7 +51,7 @@ export function DetalleEquipo({ equipoId }: { equipoId: number }) {
               enviar={(comentario) => darDeBaja.mutateAsync({ id: equipo.id, comentario })}
             />
           )}
-          {equipo.estado === "BAJA" && (
+          {puedeGestionar && equipo.estado === "BAJA" && (
             <DialogoMotivo
               etiqueta="Reactivar"
               titulo="Reactivar el equipo"

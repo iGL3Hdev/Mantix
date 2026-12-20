@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { setUsuarioId } from "@/lib/usuario-actual";
 import type { EntradaHistorial } from "@/modules/historial/types";
 import { DetalleOrden } from "@/modules/ordenes/components/DetalleOrden";
 import type { Orden } from "@/modules/ordenes/types";
@@ -486,6 +487,86 @@ describe("DetalleOrden", () => {
           "La orden ya está cancelada.",
         );
         expect(screen.getByRole("dialog")).toBeTruthy();
+      });
+    });
+
+    // Los botones dependen también de quién actúa (RN-05 y RN-06). Mientras llega la lista de
+    // usuarios no se ofrece nada, así que las pruebas "no se ofrece" van detrás de una "sí se ofrece".
+    describe("según el usuario", () => {
+      const botones = (...nombres: string[]) =>
+        nombres.map((nombre) => screen.queryByRole("button", { name: nombre }));
+
+      it("sin usuario elegido se ofrece todo, y la API pedirá elegir uno", async () => {
+        pintar(12);
+
+        expect(await screen.findByRole("button", { name: "Empezar" })).toBeTruthy();
+        expect(botones("Reasignar", "Cancelar").every((boton) => boton !== null)).toBe(true);
+      });
+
+      it("el responsable puede asignar y cancelar una orden pendiente", async () => {
+        setUsuarioId(1);
+        pintar(13);
+
+        expect(await screen.findByRole("button", { name: "Asignar" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Cancelar" })).toBeTruthy();
+      });
+
+      it("el responsable puede reasignar y cancelar, pero no empezar la orden de otro", async () => {
+        setUsuarioId(1);
+        pintar(12);
+
+        expect(await screen.findByRole("button", { name: "Reasignar" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Cancelar" })).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "Empezar" })).toBeNull();
+      });
+
+      it("el responsable puede validar y rechazar una orden resuelta", async () => {
+        setUsuarioId(1);
+        pintar(14);
+
+        expect(await screen.findByRole("button", { name: "Validar" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Rechazar" })).toBeTruthy();
+      });
+
+      it("el responsable puede cancelar una orden en curso, pero no resolverla", async () => {
+        setUsuarioId(1);
+        pintar(15);
+
+        expect(await screen.findByRole("button", { name: "Cancelar" })).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "Resolver" })).toBeNull();
+      });
+
+      it("el técnico asignado puede empezar, pero no reasignar ni cancelar", async () => {
+        setUsuarioId(2);
+        pintar(12);
+
+        expect(await screen.findByRole("button", { name: "Empezar" })).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "Reasignar" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "Cancelar" })).toBeNull();
+      });
+
+      it("el técnico asignado puede resolver, pero no cancelar", async () => {
+        setUsuarioId(2);
+        pintar(15);
+
+        expect(await screen.findByRole("button", { name: "Resolver" })).toBeTruthy();
+        expect(screen.queryByRole("button", { name: "Cancelar" })).toBeNull();
+      });
+
+      it("el técnico no puede validar ni rechazar una resolución", async () => {
+        setUsuarioId(2);
+        pintar(14);
+
+        await screen.findByRole("heading", { name: "Orden 14" });
+        expect(botones("Validar", "Rechazar")).toEqual([null, null]);
+      });
+
+      it("un técnico que no es el asignado no ve ninguna acción", async () => {
+        setUsuarioId(4);
+        pintar(12);
+
+        await screen.findByRole("heading", { name: "Orden 12" });
+        expect(botones("Empezar", "Reasignar", "Cancelar")).toEqual([null, null, null]);
       });
     });
   });

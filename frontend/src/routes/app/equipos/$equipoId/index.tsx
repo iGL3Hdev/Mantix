@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DetalleEquipo } from "@/modules/equipos/components/DetalleEquipo";
 import { useEquipo } from "@/modules/equipos/hooks";
+import { usePermisos } from "@/modules/usuarios/permisos";
 
 export const Route = createFileRoute("/app/equipos/$equipoId/")({
   head: () => ({ meta: [{ title: "Equipo · Mantix" }] }),
@@ -40,7 +41,8 @@ function Pagina() {
 // Lee el equipo de la caché (es la misma consulta que la ficha) para ocultar el botón si está de baja.
 function EnlaceEditar({ id }: { id: number }) {
   const { data: equipo } = useEquipo(id);
-  if (equipo === undefined || equipo.estado === "BAJA") return null;
+  const { puedeGestionar } = usePermisos();
+  if (!puedeGestionar || equipo === undefined || equipo.estado === "BAJA") return null;
   return (
     <Button asChild>
       <Link to="/app/equipos/$equipoId/editar" params={{ equipoId: String(id) }}>

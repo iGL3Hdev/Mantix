@@ -2,9 +2,11 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { setUsuarioId } from "@/lib/usuario-actual";
 import type { EntradaHistorial } from "@/modules/historial/types";
 import { DetalleIncidencia } from "@/modules/incidencias/components/DetalleIncidencia";
 import type { IncidenciaDetalle, PrioridadIncidencia } from "@/modules/incidencias/types";
+import type { Usuario } from "@/modules/usuarios/types";
 
 const FUGA: IncidenciaDetalle = {
   id: 5,
@@ -76,6 +78,10 @@ const HISTORIAL: EntradaHistorial[] = [
   },
 ];
 
+const USUARIOS: Usuario[] = [
+  { id: 1, nombre: "Luis Gómez", email: "luis@mantix.test", perfil: "RESPONSABLE", activo: true },
+  { id: 2, nombre: "Ana Ruiz", email: "ana@mantix.test", perfil: "TECNICO", activo: true },
+];
 const fetchMock = vi.fn();
 const INCIDENCIAS: Record<number, IncidenciaDetalle> = {
   5: FUGA,
@@ -115,7 +121,7 @@ describe("DetalleIncidencia", () => {
     rechazo = null;
     fetchMock.mockReset();
     fetchMock.mockImplementation(async (url: string, peticion?: RequestInit) => {
-      if (url === "/api/usuarios") return respuestaJson([]);
+      if (url === "/api/usuarios") return respuestaJson(USUARIOS);
       if (url === "/api/ordenes" && peticion?.method === "POST") {
         if (rechazo !== null) {
           return respuestaJson({ codigo: rechazo.codigo, detail: rechazo.detail }, rechazo.estado);
@@ -477,6 +483,54 @@ describe("DetalleIncidencia", () => {
           "Solo se puede crear una orden para una incidencia abierta.",
         );
         expect(screen.getByRole("dialog")).toBeTruthy();
+      });
+    });
+
+    describe("según el usuario", () => {
+      const usuariosPedidos = () => fetchMock.mock.calls.some(([url]) => url === "/api/usuarios");
+
+      it("sin usuario elegido se ofrece todo", async () => {
+        pintar(6);
+
+        expect(await screen.findByRole("button", { name: "Descartar" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Crear orden" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Cambiar prioridad" })).toBeTruthy();
+      });
+
+      it("el responsable puede gestionar una incidencia abierta", async () => {
+        setUsuarioId(1);
+        pintar(6);
+
+        expect(await screen.findByRole("button", { name: "Descartar" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Crear orden" })).toBeTruthy();
+        expect(screen.getByRole("button", { name: "Cambiar prioridad" })).toBeTruthy();
+      });
+
+      it("el responsable puede reabrir una incidencia cerrada", async () => {
+        setUsuarioId(1);
+        pintar(8);
+
+        expect(await screen.findByRole("button", { name: "Reabrir" })).toBeTruthy();
+      });
+
+      it("un técnico no puede descartar, crear orden ni cambiar la prioridad", async () => {
+        setUsuarioId(2);
+        pintar(6);
+
+        await screen.findByRole("heading", { name: "Ruido en el motor" });
+        await waitFor(() => expect(usuariosPedidos()).toBe(true));
+        expect(screen.queryByRole("button", { name: "Descartar" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "Crear orden" })).toBeNull();
+        expect(screen.queryByRole("button", { name: "Cambiar prioridad" })).toBeNull();
+      });
+
+      it("un técnico no puede reabrir una incidencia cerrada", async () => {
+        setUsuarioId(2);
+        pintar(8);
+
+        await screen.findByRole("heading", { name: "Cable pelado" });
+        await waitFor(() => expect(usuariosPedidos()).toBe(true));
+        expect(screen.queryByRole("button", { name: "Reabrir" })).toBeNull();
       });
     });
   });

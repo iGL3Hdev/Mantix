@@ -15,6 +15,7 @@ import {
   validarOrden,
 } from "@/modules/ordenes/api";
 import { DialogoTecnico } from "@/modules/ordenes/components/DialogoTecnico";
+import { usePermisos } from "@/modules/usuarios/permisos";
 
 function fechaOGuion(fecha: string | null) {
   return fecha === null ? "—" : formatearFechaHora(fecha);
@@ -23,6 +24,7 @@ function fechaOGuion(fecha: string | null) {
 export function DetalleOrden({ ordenId }: { ordenId: number }) {
   const { data: orden, isPending, isError } = useOrden(ordenId);
   const { data: historial } = useHistorialOrden(ordenId);
+  const { puedeGestionar, puedeEjecutar } = usePermisos();
   const empezar = useAccionOrden(empezarOrden);
   const validar = useAccionOrden(validarOrden);
   const asignar = useAccionOrden(({ id, tecnicoId }: { id: number; tecnicoId: number }) =>
@@ -82,7 +84,7 @@ export function DetalleOrden({ ordenId }: { ordenId: number }) {
           ))}
         </dl>
         <div className="flex gap-2">
-          {orden.estado === "PENDIENTE" && (
+          {puedeGestionar && orden.estado === "PENDIENTE" && (
             <DialogoTecnico
               etiqueta="Asignar"
               titulo="Asignar técnico"
@@ -91,7 +93,7 @@ export function DetalleOrden({ ordenId }: { ordenId: number }) {
               enviar={(tecnicoId) => asignar.mutateAsync({ id: orden.id, tecnicoId })}
             />
           )}
-          {orden.estado === "ASIGNADA" && (
+          {puedeGestionar && orden.estado === "ASIGNADA" && (
             <DialogoTecnico
               etiqueta="Reasignar"
               titulo="Reasignar técnico"
@@ -101,7 +103,7 @@ export function DetalleOrden({ ordenId }: { ordenId: number }) {
               enviar={(tecnicoId) => reasignar.mutateAsync({ id: orden.id, tecnicoId })}
             />
           )}
-          {orden.estado === "ASIGNADA" && (
+          {puedeEjecutar(orden.tecnico?.id) && orden.estado === "ASIGNADA" && (
             <Button
               variant="outline"
               disabled={trabajando}
@@ -110,7 +112,7 @@ export function DetalleOrden({ ordenId }: { ordenId: number }) {
               Empezar
             </Button>
           )}
-          {orden.estado === "RESUELTA" && (
+          {puedeGestionar && orden.estado === "RESUELTA" && (
             <Button
               variant="outline"
               disabled={trabajando}
@@ -119,7 +121,7 @@ export function DetalleOrden({ ordenId }: { ordenId: number }) {
               Validar
             </Button>
           )}
-          {orden.estado === "EN_CURSO" && (
+          {puedeEjecutar(orden.tecnico?.id) && orden.estado === "EN_CURSO" && (
             <DialogoMotivo
               etiqueta="Resolver"
               titulo="Resolver la orden"
@@ -130,7 +132,7 @@ export function DetalleOrden({ ordenId }: { ordenId: number }) {
               enviar={(texto) => resolver.mutateAsync({ id: orden.id, texto })}
             />
           )}
-          {orden.estado === "RESUELTA" && (
+          {puedeGestionar && orden.estado === "RESUELTA" && (
             <DialogoMotivo
               etiqueta="Rechazar"
               titulo="Rechazar la resolución"
@@ -139,17 +141,18 @@ export function DetalleOrden({ ordenId }: { ordenId: number }) {
               enviar={(texto) => rechazar.mutateAsync({ id: orden.id, texto })}
             />
           )}
-          {(orden.estado === "PENDIENTE" ||
-            orden.estado === "ASIGNADA" ||
-            orden.estado === "EN_CURSO") && (
-            <DialogoMotivo
-              etiqueta="Cancelar"
-              titulo="Cancelar la orden"
-              descripcion="La incidencia volverá a estar abierta. Indica por qué se cancela la orden."
-              etiquetaConfirmar="Confirmar cancelación"
-              enviar={(texto) => cancelar.mutateAsync({ id: orden.id, texto })}
-            />
-          )}
+          {puedeGestionar &&
+            (orden.estado === "PENDIENTE" ||
+              orden.estado === "ASIGNADA" ||
+              orden.estado === "EN_CURSO") && (
+              <DialogoMotivo
+                etiqueta="Cancelar"
+                titulo="Cancelar la orden"
+                descripcion="La incidencia volverá a estar abierta. Indica por qué se cancela la orden."
+                etiquetaConfirmar="Confirmar cancelación"
+                enviar={(texto) => cancelar.mutateAsync({ id: orden.id, texto })}
+              />
+            )}
         </div>
         {error !== null && (
           <p role="alert" className="text-sm text-destructive">

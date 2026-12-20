@@ -1,8 +1,9 @@
 import { QueryClient } from "@tanstack/react-query";
 import { RouterProvider, createMemoryHistory, createRouter } from "@tanstack/react-router";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { setUsuarioId } from "@/lib/usuario-actual";
 import type { Equipo } from "@/modules/equipos/types";
 import { routeTree } from "@/routeTree.gen";
 
@@ -18,6 +19,10 @@ const CREADO: Equipo = {
   fechaAlta: "2026-12-07",
 };
 
+const USUARIOS = [
+  { id: 1, nombre: "Luis Gómez", email: "luis@mantix.test", perfil: "RESPONSABLE", activo: true },
+  { id: 2, nombre: "Ana Ruiz", email: "ana@mantix.test", perfil: "TECNICO", activo: true },
+];
 const fetchMock = vi.fn();
 
 function respuestaJson(cuerpo: unknown, estado = 200) {
@@ -48,6 +53,7 @@ describe("Alta de equipo en la aplicación", () => {
     fetchMock.mockReset();
     fetchMock.mockImplementation(async (url: string, peticion?: RequestInit) => {
       if (peticion?.method === "POST") return respuestaJson(CREADO, 201);
+      if (url === "/api/usuarios") return respuestaJson(USUARIOS);
       if (url === "/api/ubicaciones") {
         return respuestaJson([{ id: 2, nombre: "Planta 1 – Zona B", descripcion: null }]);
       }
@@ -98,5 +104,16 @@ describe("Alta de equipo en la aplicación", () => {
 
     expect(await screen.findByRole("heading", { name: "Etiquetadora" })).toBeTruthy();
     expect(router.state.location.pathname).toBe("/app/equipos/11");
+  });
+
+  it("el listado no ofrece dar de alta a un técnico", async () => {
+    setUsuarioId(2);
+    await pintarEn("/app/equipos");
+    await screen.findByRole("heading", { name: "Equipos" });
+    await waitFor(() =>
+      expect(fetchMock.mock.calls.some(([url]) => url === "/api/usuarios")).toBe(true),
+    );
+
+    expect(screen.queryByRole("link", { name: "Nuevo equipo" })).toBeNull();
   });
 });

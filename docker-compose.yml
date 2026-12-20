@@ -7,10 +7,10 @@ services:
     container_name: mantix-db
     restart: unless-stopped
     environment:
-      MYSQL_DATABASE: ${MYSQL_DATABASE}
-      MYSQL_USER: ${MYSQL_USER}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-mantix}
+      MYSQL_USER: ${MYSQL_USER:-mantix}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-mantix}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root}
     ports:
       - "${DB_PORT:-3309}:3306"
     volumes:
@@ -33,9 +33,9 @@ services:
         condition: service_healthy
     environment:
       # Dentro de la red de Docker, la base de datos se llama "db" y escucha en el 3306.
-      DB_URL: jdbc:mysql://db:3306/${MYSQL_DATABASE}
-      DB_USER: ${MYSQL_USER}
-      DB_PASSWORD: ${MYSQL_PASSWORD}
+      DB_URL: jdbc:mysql://db:3306/${MYSQL_DATABASE:-mantix}
+      DB_USER: ${MYSQL_USER:-mantix}
+      DB_PASSWORD: ${MYSQL_PASSWORD:-mantix}
     ports:
       - "${BACKEND_PORT:-8080}:8080"
 
