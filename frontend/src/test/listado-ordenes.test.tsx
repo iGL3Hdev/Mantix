@@ -9,6 +9,7 @@ import {
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { pagina } from "@/test/paginas";
 import { ListadoOrdenes } from "@/modules/ordenes/components/ListadoOrdenes";
 import type { Orden } from "@/modules/ordenes/types";
 import type { Usuario } from "@/modules/usuarios/types";
@@ -100,7 +101,7 @@ function ultimosParametros() {
 describe("ListadoOrdenes", () => {
   beforeEach(() => {
     localStorage.clear();
-    ordenes = () => respuestaJson([REPARAR_SELLO, REVISAR_MOTOR]);
+    ordenes = () => respuestaJson(pagina([REPARAR_SELLO, REVISAR_MOTOR]));
     fetchMock.mockReset();
     fetchMock.mockImplementation(async (url: string) =>
       url.startsWith("/api/usuarios") ? respuestaJson([LUIS, ANA, PEDRO]) : ordenes(),
@@ -174,14 +175,14 @@ describe("ListadoOrdenes", () => {
   });
 
   it("avisa de que todavía no hay órdenes cuando no hay ninguna y no se ha filtrado", async () => {
-    ordenes = () => respuestaJson([]);
+    ordenes = () => respuestaJson(pagina([]));
     await pintar();
 
     expect(await screen.findByText("Todavía no hay órdenes.")).toBeTruthy();
   });
 
   it("avisa de que no hay órdenes con esos filtros cuando se ha filtrado", async () => {
-    ordenes = () => respuestaJson([]);
+    ordenes = () => respuestaJson(pagina([]));
     await pintar();
     await screen.findByText("Todavía no hay órdenes.");
 
@@ -207,5 +208,93 @@ describe("ListadoOrdenes", () => {
     const enlace = await screen.findByRole("link", { name: "Orden 12" });
 
     expect(enlace.getAttribute("href")).toBe("/app/ordenes/12");
+  });
+  describe("paginación y orden", () => {
+    // Responde con la página que se pida, como si hubiera 45 órdenes en 3 páginas.
+    function conTresPaginas() {
+      fetchMock.mockImplementation(async (url: string) => {
+        if (url.startsWith("/api/usuarios")) return respuestaJson([LUIS, ANA, PEDRO]);
+        const numero = Number(new URL(url, "http://localhost").searchParams.get("page") ?? 0);
+        return respuestaJson(
+          pagina([REPARAR_SELLO, REVISAR_MOTOR], {
+            pagina: numero,
+            totalPaginas: 3,
+            totalElementos: 45,
+          }),
+        );
+      });
+    }
+
+    it("pide la primera página, las más recientes primero, y enseña el total", async () => {
+      conTresPaginas();
+      await pintar();
+
+      expect(await screen.findByText("Página 1 de 3 · 45 órdenes")).toBeTruthy();
+      expect(ultimosParametros().get("page")).toBe("0");
+      expect(ultimosParametros().get("sort")).toBe("fechaCreacion,desc");
+    });
+
+    it("«Siguiente» pide la página siguiente y «Anterior» vuelve", async () => {
+      conTresPaginas();
+      await pintar();
+      await screen.findByText("Página 1 de 3 · 45 órdenes");
+      expect(screen.getByRole("button", { name: "Anterior" }).hasAttribute("disabled")).toBe(true);
+
+      fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+      expect(await screen.findByText("Página 2 de 3 · 45 órdenes")).toBeTruthy();
+      expect(ultimosParametros().get("page")).toBe("1");
+
+      fireEvent.click(screen.getByRole("button", { name: "Anterior" }));
+      expect(await screen.findByText("Página 1 de 3 · 45 órdenes")).toBeTruthy();
+    });
+
+    it("al cambiar un filtro vuelve a la primera página", async () => {
+      conTresPaginas();
+      await pintar();
+      await screen.findByText("Página 1 de 3 · 45 órdenes");
+      fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+      await screen.findByText("Página 2 de 3 · 45 órdenes");
+
+      fireEvent.change(screen.getByRole("combobox", { name: "Estado" }), {
+        target: { value: "EN_CURSO" },
+      });
+
+      await waitFor(() => expect(ultimosParametros().get("estado")).toBe("EN_CURSO"));
+      expect(ultimosParametros().get("page")).toBe("0");
+    });
+
+    it("pulsar una cabecera ordena por esa columna y pulsarla otra vez invierte el sentido", async () => {
+      conTresPaginas();
+      await pintar();
+      await screen.findByText("Página 1 de 3 · 45 órdenes");
+
+      fireEvent.click(screen.getByRole("button", { name: "Técnico" }));
+      await waitFor(() => expect(ultimosParametros().get("sort")).toBe("tecnico,asc"));
+
+      fireEvent.click(screen.getByRole("button", { name: "Técnico" }));
+      await waitFor(() => expect(ultimosParametros().get("sort")).toBe("tecnico,desc"));
+    });
+
+    it("la cabecera de Creación empieza en descendente y pulsarla la pasa a ascendente", async () => {
+      conTresPaginas();
+      await pintar();
+      await screen.findByText("Página 1 de 3 · 45 órdenes");
+      expect(screen.getByRole("columnheader", { name: "Creación" }).getAttribute("aria-sort")).toBe(
+        "descending",
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "Creación" }));
+
+      await waitFor(() => expect(ultimosParametros().get("sort")).toBe("fechaCreacion,asc"));
+    });
+
+    it("la incidencia y el equipo no se pueden ordenar", async () => {
+      conTresPaginas();
+      await pintar();
+      await screen.findByText("Página 1 de 3 · 45 órdenes");
+
+      expect(screen.queryByRole("button", { name: "Incidencia" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "Equipo" })).toBeNull();
+    });
   });
 });

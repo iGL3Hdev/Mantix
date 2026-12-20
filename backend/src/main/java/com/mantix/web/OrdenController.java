@@ -2,7 +2,9 @@ package com.mantix.web;
 
 import java.net.URI;
 import java.util.List;
+import java.util.Map;
 
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -23,6 +25,7 @@ import com.mantix.service.OrdenTrabajoService;
 import com.mantix.service.RecursoNoEncontradoException;
 import com.mantix.web.dto.OrdenRequest;
 import com.mantix.web.dto.OrdenResponse;
+import com.mantix.web.dto.Pagina;
 import com.mantix.web.dto.ResolucionRequest;
 import com.mantix.web.dto.TecnicoRequest;
 import com.mantix.web.dto.ComentarioRequest;
@@ -45,10 +48,19 @@ public class OrdenController {
 		this.historial = historial;
 	}
 
+	// Campos por los que se puede ordenar y su nombre en la entidad.
+	private static final Map<String, String> ORDENABLES = Map.of("estado", "estado", "fechaCreacion",
+			"fechaCreacion", "tecnico", "tecnico.nombre");
+
 	@GetMapping
-	public List<OrdenResponse> listar(@RequestParam(required = false) EstadoOrden estado,
-			@RequestParam(required = false) Long tecnicoId, @RequestParam(required = false) Long incidenciaId) {
-		return ordenes.buscar(estado, tecnicoId, incidenciaId).stream().map(OrdenResponse::de).toList();
+	public Pagina<OrdenResponse> listar(@RequestParam(required = false) EstadoOrden estado,
+			@RequestParam(required = false) Long tecnicoId, @RequestParam(required = false) Long incidenciaId,
+			@RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = Paginacion.TAMANO_POR_DEFECTO) int size,
+			@RequestParam(required = false) String sort) {
+		var paginacion = Paginacion.de(page, size, sort, ORDENABLES,
+				Sort.by(Sort.Direction.DESC, "fechaCreacion", "id"));
+		return Pagina.de(ordenes.buscar(estado, tecnicoId, incidenciaId, paginacion), OrdenResponse::de);
 	}
 
 	@GetMapping("/{id}")

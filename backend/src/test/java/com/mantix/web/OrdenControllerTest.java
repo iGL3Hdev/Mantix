@@ -107,7 +107,7 @@ public class OrdenControllerTest {
 		mvc.perform(get("/api/ordenes"))
 				.andExpect(status().isOk())
 				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-				.andExpect(jsonPath("$[*].descripcion", contains("Tercera", "Segunda", "Primera")));
+				.andExpect(jsonPath("$.contenido[*].descripcion", contains("Tercera", "Segunda", "Primera")));
 	}
 
 	@Test
@@ -115,26 +115,26 @@ public class OrdenControllerTest {
 		OrdenTrabajo cambio = orden(fuga, ana, "Cambiar el sello", MARTES);
 
 		mvc.perform(get("/api/ordenes"))
-				.andExpect(jsonPath("$[0].*", hasSize(11)))
-				.andExpect(jsonPath("$[0].id").value(cambio.getId()))
-				.andExpect(jsonPath("$[0].descripcion").value("Cambiar el sello"))
-				.andExpect(jsonPath("$[0].estado").value("ASIGNADA"))
-				.andExpect(jsonPath("$[0].resolucion").value(nullValue()))
-				.andExpect(jsonPath("$[0].fechaCreacion").value("2026-10-20T09:00:00Z"))
-				.andExpect(jsonPath("$[0].fechaInicio").value(nullValue()))
-				.andExpect(jsonPath("$[0].fechaFin").value(nullValue()))
-				.andExpect(jsonPath("$[0].incidencia.*", hasSize(2)))
-				.andExpect(jsonPath("$[0].incidencia.id").value(fuga.getId()))
-				.andExpect(jsonPath("$[0].incidencia.titulo").value("Fuga en el sello"))
-				.andExpect(jsonPath("$[0].equipo.*", hasSize(3)))
-				.andExpect(jsonPath("$[0].equipo.codigo").value("BOM-001"))
-				.andExpect(jsonPath("$[0].equipo.nombre").value("Bomba de agua"))
-				.andExpect(jsonPath("$[0].creadaPor.*", hasSize(2)))
-				.andExpect(jsonPath("$[0].creadaPor.id").value(responsable.getId()))
-				.andExpect(jsonPath("$[0].creadaPor.nombre").value(responsable.getNombre()))
-				.andExpect(jsonPath("$[0].tecnico.*", hasSize(2)))
-				.andExpect(jsonPath("$[0].tecnico.id").value(ana.getId()))
-				.andExpect(jsonPath("$[0].tecnico.nombre").value(ana.getNombre()));
+				.andExpect(jsonPath("$.contenido[0].*", hasSize(11)))
+				.andExpect(jsonPath("$.contenido[0].id").value(cambio.getId()))
+				.andExpect(jsonPath("$.contenido[0].descripcion").value("Cambiar el sello"))
+				.andExpect(jsonPath("$.contenido[0].estado").value("ASIGNADA"))
+				.andExpect(jsonPath("$.contenido[0].resolucion").value(nullValue()))
+				.andExpect(jsonPath("$.contenido[0].fechaCreacion").value("2026-10-20T09:00:00Z"))
+				.andExpect(jsonPath("$.contenido[0].fechaInicio").value(nullValue()))
+				.andExpect(jsonPath("$.contenido[0].fechaFin").value(nullValue()))
+				.andExpect(jsonPath("$.contenido[0].incidencia.*", hasSize(2)))
+				.andExpect(jsonPath("$.contenido[0].incidencia.id").value(fuga.getId()))
+				.andExpect(jsonPath("$.contenido[0].incidencia.titulo").value("Fuga en el sello"))
+				.andExpect(jsonPath("$.contenido[0].equipo.*", hasSize(3)))
+				.andExpect(jsonPath("$.contenido[0].equipo.codigo").value("BOM-001"))
+				.andExpect(jsonPath("$.contenido[0].equipo.nombre").value("Bomba de agua"))
+				.andExpect(jsonPath("$.contenido[0].creadaPor.*", hasSize(2)))
+				.andExpect(jsonPath("$.contenido[0].creadaPor.id").value(responsable.getId()))
+				.andExpect(jsonPath("$.contenido[0].creadaPor.nombre").value(responsable.getNombre()))
+				.andExpect(jsonPath("$.contenido[0].tecnico.*", hasSize(2)))
+				.andExpect(jsonPath("$.contenido[0].tecnico.id").value(ana.getId()))
+				.andExpect(jsonPath("$.contenido[0].tecnico.nombre").value(ana.getNombre()));
 	}
 
 	@Test
@@ -142,8 +142,8 @@ public class OrdenControllerTest {
 		orden(fuga, null, "Sin asignar", MARTES);
 
 		mvc.perform(get("/api/ordenes"))
-				.andExpect(jsonPath("$[0].estado").value("PENDIENTE"))
-				.andExpect(jsonPath("$[0].tecnico").value(nullValue()));
+				.andExpect(jsonPath("$.contenido[0].estado").value("PENDIENTE"))
+				.andExpect(jsonPath("$.contenido[0].tecnico").value(nullValue()));
 	}
 
 	@Test
@@ -154,10 +154,10 @@ public class OrdenControllerTest {
 		ordenes.save(resuelta);
 
 		mvc.perform(get("/api/ordenes"))
-				.andExpect(jsonPath("$[0].estado").value("RESUELTA"))
-				.andExpect(jsonPath("$[0].resolucion").value("Sello cambiado"))
-				.andExpect(jsonPath("$[0].fechaInicio").value("2026-10-21T09:00:00Z"))
-				.andExpect(jsonPath("$[0].fechaFin").value("2026-10-22T09:00:00Z"));
+				.andExpect(jsonPath("$.contenido[0].estado").value("RESUELTA"))
+				.andExpect(jsonPath("$.contenido[0].resolucion").value("Sello cambiado"))
+				.andExpect(jsonPath("$.contenido[0].fechaInicio").value("2026-10-21T09:00:00Z"))
+				.andExpect(jsonPath("$.contenido[0].fechaFin").value("2026-10-22T09:00:00Z"));
 	}
 
 	@Test
@@ -169,9 +169,9 @@ public class OrdenControllerTest {
 
 		mvc.perform(get("/api/ordenes").param("estado", "CANCELADA"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$", hasSize(1)))
-				.andExpect(jsonPath("$[*].estado", everyItem(is("CANCELADA"))))
-				.andExpect(jsonPath("$[0].descripcion").value("Cancelada"));
+				.andExpect(jsonPath("$.contenido", hasSize(1)))
+				.andExpect(jsonPath("$.contenido[*].estado", everyItem(is("CANCELADA"))))
+				.andExpect(jsonPath("$.contenido[0].descripcion").value("Cancelada"));
 	}
 
 	@Test
@@ -181,8 +181,8 @@ public class OrdenControllerTest {
 
 		mvc.perform(get("/api/ordenes").param("tecnicoId", pablo.getId().toString()))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$", hasSize(1)))
-				.andExpect(jsonPath("$[0].descripcion").value("De Pablo"));
+				.andExpect(jsonPath("$.contenido", hasSize(1)))
+				.andExpect(jsonPath("$.contenido[0].descripcion").value("De Pablo"));
 	}
 
 	@Test
@@ -192,8 +192,8 @@ public class OrdenControllerTest {
 
 		mvc.perform(get("/api/ordenes").param("incidenciaId", ruido.getId().toString()))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$", hasSize(1)))
-				.andExpect(jsonPath("$[0].descripcion").value("Del ruido"));
+				.andExpect(jsonPath("$.contenido", hasSize(1)))
+				.andExpect(jsonPath("$.contenido[0].descripcion").value("Del ruido"));
 	}
 
 	@Test
@@ -202,7 +202,7 @@ public class OrdenControllerTest {
 		orden(ruido, pablo, "Otra", MIERCOLES);
 
 		mvc.perform(get("/api/ordenes"))
-				.andExpect(jsonPath("$", hasSize(2)));
+				.andExpect(jsonPath("$.contenido", hasSize(2)));
 	}
 
 	@Test
@@ -232,6 +232,91 @@ public class OrdenControllerTest {
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.codigo").value("NO_ENCONTRADO"))
 				.andExpect(jsonPath("$.detail").value("La orden 999999 no existe."));
+	}
+
+
+	// --- Paginación y ordenación ---
+
+	private void variasOrdenes(int cuantas) {
+		for (int i = 1; i <= cuantas; i++) {
+			orden(fuga, ana, "Orden " + i, LUNES.plusSeconds(i * 60L));
+		}
+	}
+
+	@Test
+	void laRespuestaTrae5CamposDePaginacionConValoresPorDefecto() throws Exception {
+		variasOrdenes(3);
+
+		mvc.perform(get("/api/ordenes"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.*", hasSize(5)))
+				.andExpect(jsonPath("$.pagina").value(0))
+				.andExpect(jsonPath("$.tamano").value(20))
+				.andExpect(jsonPath("$.totalElementos").value(3))
+				.andExpect(jsonPath("$.totalPaginas").value(1));
+	}
+
+	@Test
+	void devuelveLaPaginaPedidaConLasMasRecientesPrimero() throws Exception {
+		variasOrdenes(5);
+
+		mvc.perform(get("/api/ordenes").param("page", "1").param("size", "2"))
+				.andExpect(jsonPath("$.contenido[*].descripcion", contains("Orden 3", "Orden 2")))
+				.andExpect(jsonPath("$.totalElementos").value(5))
+				.andExpect(jsonPath("$.totalPaginas").value(3));
+	}
+
+	@Test
+	void laPaginacionRespetaLosFiltros() throws Exception {
+		orden(fuga, ana, "A1", LUNES);
+		orden(fuga, ana, "A2", MARTES);
+		orden(fuga, ana, "A3", MIERCOLES);
+		orden(fuga, pablo, "P1", MIERCOLES);
+
+		mvc.perform(get("/api/ordenes").param("tecnicoId", ana.getId().toString()).param("size", "2"))
+				.andExpect(jsonPath("$.contenido", hasSize(2)))
+				.andExpect(jsonPath("$.totalElementos").value(3));
+	}
+
+	@Test
+	void ordenaPorFechaDeCreacionYPorEstado() throws Exception {
+		orden(fuga, ana, "Antigua", LUNES);
+		OrdenTrabajo cancelada = orden(fuga, ana, "Reciente cancelada", MIERCOLES);
+		cancelada.cancelar();
+		ordenes.save(cancelada);
+
+		mvc.perform(get("/api/ordenes").param("sort", "fechaCreacion,asc"))
+				.andExpect(jsonPath("$.contenido[0].descripcion").value("Antigua"));
+		// Alfabéticamente: ASIGNADA va antes que CANCELADA.
+		mvc.perform(get("/api/ordenes").param("sort", "estado,asc"))
+				.andExpect(jsonPath("$.contenido[0].descripcion").value("Antigua"));
+		mvc.perform(get("/api/ordenes").param("sort", "estado,desc"))
+				.andExpect(jsonPath("$.contenido[0].descripcion").value("Reciente cancelada"));
+	}
+
+	@Test
+	void ordenarPorTecnicoNoEscondeLasOrdenesSinTecnico() throws Exception {
+		orden(fuga, pablo, "De Pablo", LUNES);
+		orden(fuga, ana, "De Ana", MARTES);
+		orden(fuga, null, "Sin técnico", MIERCOLES);
+
+		mvc.perform(get("/api/ordenes").param("sort", "tecnico"))
+				.andExpect(jsonPath("$.totalElementos").value(3))
+				.andExpect(jsonPath("$.contenido", hasSize(3)));
+	}
+
+	@Test
+	void unCampoDeOrdenNoPermitidoDevuelve400() throws Exception {
+		mvc.perform(get("/api/ordenes").param("sort", "resolucion"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.codigo").value("VALIDACION"));
+	}
+
+	@Test
+	void unaPaginaNegativaOUnTamanoFueraDeRangoDevuelven400() throws Exception {
+		mvc.perform(get("/api/ordenes").param("page", "-1")).andExpect(status().isBadRequest());
+		mvc.perform(get("/api/ordenes").param("size", "0")).andExpect(status().isBadRequest());
+		mvc.perform(get("/api/ordenes").param("size", "101")).andExpect(status().isBadRequest());
 	}
 
 }

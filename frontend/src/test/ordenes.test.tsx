@@ -3,6 +3,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { pagina } from "@/test/paginas";
 import type { EntradaHistorial } from "@/modules/historial/types";
 import { useIncidencia } from "@/modules/incidencias/hooks";
 import {
@@ -95,7 +96,7 @@ describe("módulo de órdenes (lectura)", () => {
     fetchMock.mockImplementation(async (url: string) => {
       if (url.endsWith("/historial")) return respuestaJson([ALTA]);
       if (url.startsWith("/api/ordenes/")) return respuestaJson(REPARAR_SELLO);
-      return respuestaJson([REPARAR_SELLO, REVISAR_MOTOR]);
+      return respuestaJson(pagina([REPARAR_SELLO, REVISAR_MOTOR]));
     });
     vi.stubGlobal("fetch", fetchMock);
   });
@@ -104,10 +105,20 @@ describe("módulo de órdenes (lectura)", () => {
     vi.unstubAllGlobals();
   });
 
+  it("listarOrdenes manda la página, el tamaño y el orden", async () => {
+    await listarOrdenes({ page: 1, size: 5, sort: "estado,desc" });
+
+    const parametros = new URL(String(fetchMock.mock.lastCall?.[0]), "http://localhost")
+      .searchParams;
+    expect(parametros.get("page")).toBe("1");
+    expect(parametros.get("size")).toBe("5");
+    expect(parametros.get("sort")).toBe("estado,desc");
+  });
+
   it("listarOrdenes sin filtros pide /api/ordenes a secas", async () => {
     const ordenes = await listarOrdenes();
 
-    expect(ordenes).toEqual([REPARAR_SELLO, REVISAR_MOTOR]);
+    expect(ordenes.contenido).toEqual([REPARAR_SELLO, REVISAR_MOTOR]);
     expect(fetchMock.mock.lastCall?.[0]).toBe("/api/ordenes");
   });
 
@@ -137,7 +148,9 @@ describe("módulo de órdenes (lectura)", () => {
   it("useOrdenes devuelve la lista cuando llega", async () => {
     const { result } = renderHook(() => useOrdenes(), { wrapper: conCliente() });
 
-    await waitFor(() => expect(result.current.data).toEqual([REPARAR_SELLO, REVISAR_MOTOR]));
+    await waitFor(() =>
+      expect(result.current.data?.contenido).toEqual([REPARAR_SELLO, REVISAR_MOTOR]),
+    );
   });
 
   it("useOrdenes vuelve a pedir los datos cuando cambian los filtros", async () => {
@@ -208,18 +221,18 @@ describe("módulo de órdenes (lectura)", () => {
           return respuestaJson(REPARAR_SELLO, 201);
         }
         if (url === "/api/incidencias/5") return respuestaJson({ id: 5 });
-        return respuestaJson(guardadas);
+        return respuestaJson(pagina(guardadas));
       });
       const { result } = renderHook(
         () => ({ lista: useOrdenes(), incidencia: useIncidencia(5), crear: useCrearOrden() }),
         { wrapper: conCliente() },
       );
-      await waitFor(() => expect(result.current.lista.data).toHaveLength(1));
+      await waitFor(() => expect(result.current.lista.data?.contenido).toHaveLength(1));
       await waitFor(() => expect(result.current.incidencia.data).toBeDefined());
 
       act(() => result.current.crear.mutate(NUEVA));
 
-      await waitFor(() => expect(result.current.lista.data).toHaveLength(2));
+      await waitFor(() => expect(result.current.lista.data?.contenido).toHaveLength(2));
       await waitFor(() => {
         const pedidas = fetchMock.mock.calls.filter(([url]) => url === "/api/incidencias/5");
         expect(pedidas).toHaveLength(2);

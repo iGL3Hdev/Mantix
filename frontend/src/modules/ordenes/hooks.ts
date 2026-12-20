@@ -1,4 +1,10 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
 
 import {
   crearOrden,
@@ -13,6 +19,7 @@ export function useOrdenes(filtros: FiltrosOrdenes = {}) {
   return useQuery({
     queryKey: ["ordenes", filtros],
     queryFn: () => listarOrdenes(filtros),
+    placeholderData: keepPreviousData,
   });
 }
 

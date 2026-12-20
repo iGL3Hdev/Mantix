@@ -1,3 +1,4 @@
+import type { Paginacion } from "@/lib/paginacion";
 import { apiFetch } from "@/lib/api-client";
 import type { EstadoOrden } from "@/modules/incidencias/types";
 
@@ -19,7 +20,7 @@ export type FiltrosOrdenes = {
   estado?: EstadoOrden;
   tecnicoId?: number;
   incidenciaId?: number;
-};
+} & Paginacion;
 
 export type NuevaOrden = {
   incidenciaId: number;

@@ -118,6 +118,7 @@ Las rutas fijas (`nuevo`, `nueva`) ganan a las dinámicas (`$equipoId`, `$incide
 - `/api` se reenvía al backend con un proxy de Nitro (`routeRules` en `vite.config.ts`), lo que evita CORS. Decisión del 2026-11-25 ([decisiones.md](decisiones.md)).
 - `src/lib/errores.ts` (`mensajeDeError`) convierte un fallo en el texto que se enseña. Si no hay usuario elegido pide elegir uno en la cabecera.
 - Las acciones que pueden ser rechazadas por una regla de negocio (RN-xx) enseñan el mensaje de la API en el propio diálogo, que se queda abierto; las que no tienen diálogo lo enseñan en un aviso junto a los botones.
+- Los listados de equipos, incidencias y órdenes son paginados: `Pagina<T>` (`lib/paginacion.ts`), con los componentes `Paginador` y `CabeceraOrdenable`. Cambiar un filtro o el orden vuelve a la primera página, y `keepPreviousData` evita parpadeos al cambiar de página. Los desplegables que necesitan todos los equipos usan `useTodosLosEquipos` (hasta 100).
 - Los botones se ofrecen según el estado de la entidad **y** el perfil del usuario (CA-36), con el hook `usePermisos` (`modules/usuarios/permisos.ts`): el responsable gestiona (crear/asignar/reasignar/validar/rechazar/cancelar órdenes, prioridad, descartar, reabrir, altas, ediciones y bajas); solo el técnico asignado ve «Empezar» y «Resolver». Mientras carga la lista de usuarios no se ofrece nada; sin usuario elegido se ofrece todo (y la API pide elegir uno). La API sigue siendo la que decide.
 
 ## Contenido e idioma
@@ -161,4 +162,4 @@ Convenciones de los tests:
 ## Pendiente
 
 - Login real (fase 2). Filtro «Mis órdenes» en el listado.
-- Paginación y ordenación en los listados (fase 2).
+- Ordenar las incidencias por gravedad de prioridad (hoy no se puede: la API ordenaría por texto).

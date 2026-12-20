@@ -1,6 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { CabeceraOrdenable } from "@/components/CabeceraOrdenable";
+import { Paginador } from "@/components/Paginador";
+import { aSort, type Orden } from "@/lib/paginacion";
 import {
   Table,
   TableBody,
@@ -21,6 +24,8 @@ const CAMPO = "h-9 rounded-md border border-input bg-background px-3 text-sm";
 export function ListadoOrdenes() {
   const [estado, setEstado] = useState("");
   const [tecnicoId, setTecnicoId] = useState("");
+  const [numeroPagina, setNumeroPagina] = useState(0);
+  const [orden, setOrden] = useState<Orden>({ campo: "fechaCreacion", sentido: "desc" });
 
   const filtros: FiltrosOrdenes = {};
   if (estado !== "") filtros.estado = estado as EstadoOrden;
@@ -28,7 +33,26 @@ export function ListadoOrdenes() {
 
   const hayFiltros = Object.keys(filtros).length > 0;
 
-  const { data: ordenes, isPending, isError } = useOrdenes(filtros);
+  // Cambiar un filtro o el orden devuelve a la primera página.
+  function cambiarFiltro(poner: (valor: string) => void, valor: string) {
+    poner(valor);
+    setNumeroPagina(0);
+  }
+
+  function ordenarPor(campo: string) {
+    setOrden((actual) => ({
+      campo,
+      sentido: actual.campo === campo && actual.sentido === "asc" ? "desc" : "asc",
+    }));
+    setNumeroPagina(0);
+  }
+
+  const {
+    data: respuesta,
+    isPending,
+    isError,
+  } = useOrdenes({ ...filtros, page: numeroPagina, sort: aSort(orden) });
+  const ordenes = respuesta?.contenido;
   const { data: usuarios } = useUsuarios();
   const tecnicos = (usuarios ?? []).filter(
     (usuario) => usuario.perfil === "TECNICO" && usuario.activo,
@@ -40,7 +64,7 @@ export function ListadoOrdenes() {
         <select
           aria-label="Estado"
           value={estado}
-          onChange={(evento) => setEstado(evento.target.value)}
+          onChange={(evento) => cambiarFiltro(setEstado, evento.target.value)}
           className={CAMPO}
         >
           <option value="">Todos los estados</option>
@@ -53,7 +77,7 @@ export function ListadoOrdenes() {
         <select
           aria-label="Técnico"
           value={tecnicoId}
-          onChange={(evento) => setTecnicoId(evento.target.value)}
+          onChange={(evento) => cambiarFiltro(setTecnicoId, evento.target.value)}
           className={CAMPO}
         >
           <option value="">Todos los técnicos</option>
@@ -83,9 +107,24 @@ export function ListadoOrdenes() {
               <TableHead>Orden</TableHead>
               <TableHead>Incidencia</TableHead>
               <TableHead>Equipo</TableHead>
-              <TableHead>Estado</TableHead>
-              <TableHead>Técnico</TableHead>
-              <TableHead>Creación</TableHead>
+              <CabeceraOrdenable
+                campo="estado"
+                etiqueta="Estado"
+                orden={orden}
+                onOrdenar={ordenarPor}
+              />
+              <CabeceraOrdenable
+                campo="tecnico"
+                etiqueta="Técnico"
+                orden={orden}
+                onOrdenar={ordenarPor}
+              />
+              <CabeceraOrdenable
+                campo="fechaCreacion"
+                etiqueta="Creación"
+                orden={orden}
+                onOrdenar={ordenarPor}
+              />
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -109,6 +148,9 @@ export function ListadoOrdenes() {
             ))}
           </TableBody>
         </Table>
+      )}
+      {respuesta !== undefined && (
+        <Paginador pagina={respuesta} unidad="órdenes" onCambiar={setNumeroPagina} />
       )}
     </div>
   );

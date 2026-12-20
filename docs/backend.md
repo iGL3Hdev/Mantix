@@ -300,7 +300,7 @@ Al resolver, el texto de la resolución se copia en el comentario de la fila. Si
 - **Cambios de estado:** un endpoint `POST` por acción (`/api/ordenes/{id}/validar`), con los mismos nombres que las acciones del apartado 2. Nunca se cambia el estado con `PUT`.
 - **Fechas y horas:** ISO-8601 en UTC (`2026-10-18T09:30:00Z`). Fechas sin hora: `2026-10-18`.
 - **Respuestas:** un alta devuelve `201 Created` con la cabecera `Location` y la entidad creada. Una acción o una edición devuelve `200 OK` con la entidad actualizada.
-- **Listados:** devuelven un array completo, sin paginar (la paginación llega en la fase 2). Los filtros van como parámetros de consulta opcionales y se combinan con Y.
+- **Listados de equipos, incidencias y órdenes:** paginados y ordenables. Además de los filtros (parámetros opcionales que se combinan con Y) aceptan `page` (desde 0), `size` (1 a 100, por defecto 20) y `sort` (`campo` o `campo,asc|desc`). Un valor fuera de rango o un campo de orden no permitido devuelve `400` `VALIDACION`. La respuesta es `{ contenido, pagina, tamano, totalElementos, totalPaginas }`. El desempate siempre es por `id`. Orden por defecto y campos permitidos: equipos, `codigo` (`codigo`, `nombre`, `estado`, `fechaAlta`); incidencias, `fechaApertura` descendente (`titulo`, `estado`, `fechaApertura`, `equipo`; la prioridad no, porque ordenaría por texto); órdenes, `fechaCreacion` descendente (`estado`, `fechaCreacion`, `tecnico`). Los listados de usuarios y ubicaciones, pequeños y usados por los desplegables, siguen devolviendo el array completo.
 - En el MVP no hace falta CORS: el frontend llama a la API a través del proxy de Vite.
 
 ### Errores

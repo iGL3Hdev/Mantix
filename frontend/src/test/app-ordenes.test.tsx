@@ -4,6 +4,7 @@ import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { routeTree } from "@/routeTree.gen";
+import { pagina } from "@/test/paginas";
 
 const ORDEN = {
   id: 12,
@@ -46,7 +47,7 @@ describe("Órdenes en la aplicación", () => {
     fetchMock.mockImplementation(async (url: string) => {
       if (url === "/api/ordenes/12/historial") return respuestaJson([]);
       if (url === "/api/ordenes/12") return respuestaJson(ORDEN);
-      if (url.startsWith("/api/ordenes")) return respuestaJson([ORDEN]);
+      if (url.startsWith("/api/ordenes")) return respuestaJson(pagina([ORDEN]));
       return respuestaJson([]);
     });
     vi.stubGlobal("fetch", fetchMock);
