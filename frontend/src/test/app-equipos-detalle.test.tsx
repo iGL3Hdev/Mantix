@@ -3,6 +3,7 @@ import { RouterProvider, createMemoryHistory, createRouter } from "@tanstack/rea
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { pagina } from "@/test/paginas";
 import type { Equipo } from "@/modules/equipos/types";
 import { routeTree } from "@/routeTree.gen";
 
@@ -47,7 +48,7 @@ describe("Detalle de equipo en la aplicación", () => {
     fetchMock.mockImplementation(async (url: string) => {
       if (url === "/api/equipos/7/historial") return respuestaJson([]);
       if (url === "/api/equipos/7") return respuestaJson(BOMBA);
-      if (url.startsWith("/api/equipos")) return respuestaJson([BOMBA]);
+      if (url.startsWith("/api/equipos")) return respuestaJson(pagina([BOMBA]));
       return respuestaJson([]);
     });
     vi.stubGlobal("fetch", fetchMock);

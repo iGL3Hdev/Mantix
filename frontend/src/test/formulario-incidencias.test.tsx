@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { pagina } from "@/test/paginas";
 import type { Equipo } from "@/modules/equipos/types";
 import { FormularioIncidencia } from "@/modules/incidencias/components/FormularioIncidencia";
 import type { IncidenciaDetalle } from "@/modules/incidencias/types";
@@ -86,7 +87,7 @@ describe("FormularioIncidencia", () => {
           ? respuestaJson(rechazo.cuerpo, rechazo.estado)
           : respuestaJson(CREADA, 201);
       }
-      return respuestaJson(url.startsWith("/api/equipos") ? [BOMBA, PRENSA, CINTA] : []);
+      return respuestaJson(url.startsWith("/api/equipos") ? pagina([BOMBA, PRENSA, CINTA]) : []);
     });
     vi.stubGlobal("fetch", fetchMock);
   });

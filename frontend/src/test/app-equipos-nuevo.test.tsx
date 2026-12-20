@@ -4,6 +4,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { setUsuarioId } from "@/lib/usuario-actual";
+import { pagina } from "@/test/paginas";
 import type { Equipo } from "@/modules/equipos/types";
 import { routeTree } from "@/routeTree.gen";
 
@@ -59,7 +60,7 @@ describe("Alta de equipo en la aplicación", () => {
       }
       if (url === "/api/equipos/11/historial") return respuestaJson([]);
       if (url === "/api/equipos/11") return respuestaJson(CREADO);
-      if (url.startsWith("/api/equipos")) return respuestaJson([CREADO]);
+      if (url.startsWith("/api/equipos")) return respuestaJson(pagina([CREADO]));
       return respuestaJson([]);
     });
     vi.stubGlobal("fetch", fetchMock);

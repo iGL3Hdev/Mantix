@@ -4,6 +4,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { routeTree } from "@/routeTree.gen";
+import { pagina } from "@/test/paginas";
 
 const INCIDENCIA = {
   id: 5,
@@ -59,7 +60,7 @@ describe("Incidencias en la aplicación", () => {
       if (url === "/api/incidencias/5/historial") return respuestaJson([]);
       if (url === "/api/incidencias/5") return respuestaJson({ ...INCIDENCIA, ordenes: [] });
       if (url.startsWith("/api/incidencias")) return respuestaJson([INCIDENCIA]);
-      if (url.startsWith("/api/equipos")) return respuestaJson([EQUIPO]);
+      if (url.startsWith("/api/equipos")) return respuestaJson(pagina([EQUIPO]));
       return respuestaJson([]);
     });
     vi.stubGlobal("fetch", fetchMock);

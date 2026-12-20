@@ -2,7 +2,9 @@ package com.mantix.web;
 
 import java.net.URI;
 import java.util.List;
+import java.util.Map;
 
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -27,6 +29,7 @@ import com.mantix.web.dto.EntradaHistorialResponse;
 import com.mantix.web.dto.EquipoEdicionRequest;
 import com.mantix.web.dto.EquipoRequest;
 import com.mantix.web.dto.EquipoResponse;
+import com.mantix.web.dto.Pagina;
 
 import jakarta.validation.Valid;
 
@@ -44,10 +47,18 @@ public class EquipoController {
 		this.historial = historial;
 	}
 
+	// Campos por los que se puede ordenar y su nombre en la entidad.
+	private static final Map<String, String> ORDENABLES = Map.of("codigo", "codigo", "nombre", "nombre", "estado",
+			"estado", "fechaAlta", "fechaAlta");
+
 	@GetMapping
-	public List<EquipoResponse> listar(@RequestParam(required = false) EstadoEquipo estado,
-			@RequestParam(required = false) Long ubicacionId, @RequestParam(required = false) String q) {
-		return equipos.buscar(estado, ubicacionId, q).stream().map(EquipoResponse::de).toList();
+	public Pagina<EquipoResponse> listar(@RequestParam(required = false) EstadoEquipo estado,
+			@RequestParam(required = false) Long ubicacionId, @RequestParam(required = false) String q,
+			@RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = Paginacion.TAMANO_POR_DEFECTO) int size,
+			@RequestParam(required = false) String sort) {
+		var paginacion = Paginacion.de(page, size, sort, ORDENABLES, Sort.by("codigo"));
+		return Pagina.de(equipos.buscar(estado, ubicacionId, q, paginacion), EquipoResponse::de);
 	}
 
 	@GetMapping("/{id}")

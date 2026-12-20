@@ -1,3 +1,4 @@
+import type { Paginacion } from "@/lib/paginacion";
 export type EstadoEquipo = "OPERATIVO" | "AVERIADO" | "BAJA";
 
 export type Equipo = {
@@ -16,7 +17,7 @@ export type FiltrosEquipos = {
   estado?: EstadoEquipo;
   ubicacionId?: number;
   q?: string;
-};
+} & Paginacion;
 
 export type NuevoEquipo = {
   codigo: string;

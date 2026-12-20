@@ -218,7 +218,7 @@ Se detalla al cerrar la fase 1.
 
 - [ ] Spring Security: autenticación y permisos por perfil (técnico, responsable).
 - [ ] Login real en el frontend y rutas protegidas.
-- [ ] Paginación y ordenación en listados (API y tablas).
+- [ ] Paginación y ordenación en listados (API y tablas). Hecho: equipos (backend y frontend). Faltan incidencias y órdenes.
 - [ ] Validación y respuestas de error homogéneas ante datos erróneos.
 - [ ] Indicadores: tiempos de resolución y equipos con más incidencias (se especifican en `docs/backend.md`).
 - [ ] Ampliar la cobertura de tests.
@@ -309,4 +309,6 @@ Cada una se elige por separado y solo si aporta algo nuevo que aprender.
 | 2026-12-19 | 4    | Prueba a mano del flujo completo contra el backend real (equipo, incidencia crítica con avería, orden, empezar, resolver, validar, cierre y equipo operativo; rechazos por permisos): todo correcto. Único punto de fricción: «Empezar» se ofrece a cualquier usuario y solo puede el técnico asignado (RN-06); se deja para la fase 2 junto con los permisos por perfil | |
 | 2026-12-20 | 5    | CA-36: la interfaz solo ofrece las acciones que permite el perfil (hook `usePermisos`; órdenes, incidencias y equipos), con tests por perfil. Backend: 390 tests en verde. 291 tests de frontend | |
 | 2026-12-20 | 5    | Repaso de los 37 criterios: CA-35 probado a mano (ciclo con rechazo y segunda resolución, equipo de nuevo operativo, historial completo) y CA-37 con un clon limpio sin `.env` (`docker compose up -d --build`: web y API responden). README con el arranque con Docker | |
+| 2026-12-20 | 5    | Limpieza: `Usuarios.test.tsx` renombrado a minúsculas y `npm audit fix` sin cambios que rompan (13 → 2 vulnerabilidades). Quedan `vite` (servidor de desarrollo) y `zod` (colecciones enormes), que solo se arreglan con `npm audit fix --force`; se deja sin hacer porque es un proyecto de práctica que no se publica | |
+| 2026-12-20 | F2   | Paginación y ordenación de equipos. Backend: `Pagina` (`contenido`, `pagina`, `tamano`, `totalElementos`, `totalPaginas`), `Paginacion` (page, size 1-100, sort con campos permitidos, 400 si no valen) y `GET /api/equipos` paginado: 401 tests. Frontend: tipo `Pagina<T>`, `Paginador` y `CabeceraOrdenable` reutilizables, `useTodosLosEquipos` para los desplegables: 301 tests | |
 | 2026-10-18 | 1    | Se quita la etiqueta `v0.1-landing` de los criterios de cierre. Paso cerrado | `40276b1` |

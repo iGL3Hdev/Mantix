@@ -1,10 +1,17 @@
+import type { Pagina } from "@/lib/paginacion";
 import { apiFetch } from "@/lib/api-client";
 import type { Equipo, FiltrosEquipos, NuevoEquipo } from "@/modules/equipos/types";
 import type { EntradaHistorial } from "@/modules/historial/types";
 import type { DatosEquipo } from "@/modules/equipos/types";
 
-export function listarEquipos(filtros: FiltrosEquipos = {}): Promise<Equipo[]> {
-  return apiFetch<Equipo[]>("/equipos", { params: filtros });
+export function listarEquipos(filtros: FiltrosEquipos = {}): Promise<Pagina<Equipo>> {
+  return apiFetch<Pagina<Equipo>>("/equipos", { params: filtros });
+}
+
+// Para los desplegables, que necesitan la lista entera: pide la página más grande que admite la API.
+export async function listarTodosLosEquipos(): Promise<Equipo[]> {
+  const respuesta = await listarEquipos({ size: 100 });
+  return respuesta.contenido;
 }
 
 export function obtenerEquipo(id: number): Promise<Equipo> {

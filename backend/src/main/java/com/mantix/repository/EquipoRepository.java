@@ -3,6 +3,8 @@ package com.mantix.repository;
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.EntityGraph;
@@ -22,9 +24,8 @@ public interface EquipoRepository extends JpaRepository<Equipo, Long> {
               and (:q is null
                    or lower(e.codigo) like lower(concat('%', :q, '%'))
                    or lower(e.nombre) like lower(concat('%', :q, '%')))
-            order by e.codigo
             """)
-    List<Equipo> buscar(EstadoEquipo estado, Long ubicacionId, String q);
+    Page<Equipo> buscar(EstadoEquipo estado, Long ubicacionId, String q, Pageable paginacion);
 
     @Override
     @EntityGraph(attributePaths = "ubicacion")

@@ -1,10 +1,11 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import {
   crearEquipo,
   actualizarEquipo,
   darDeBajaEquipo,
   listarEquipos,
+  listarTodosLosEquipos,
   listarHistorialEquipo,
   obtenerEquipo,
   reactivarEquipo,
@@ -13,7 +14,17 @@ import type { DatosEquipo, Equipo, FiltrosEquipos } from "@/modules/equipos/type
 
 // Los filtros van en la clave: cada combinación se guarda aparte y, al cambiarlos, se vuelve a pedir.
 export function useEquipos(filtros: FiltrosEquipos = {}) {
-  return useQuery({ queryKey: ["equipos", filtros], queryFn: () => listarEquipos(filtros) });
+  // Al pasar de página se sigue enseñando la anterior hasta que llega la nueva, sin parpadeos.
+  return useQuery({
+    queryKey: ["equipos", filtros],
+    queryFn: () => listarEquipos(filtros),
+    placeholderData: keepPreviousData,
+  });
+}
+
+// La lista completa para los desplegables (equipo de una incidencia, filtro por equipo…).
+export function useTodosLosEquipos() {
+  return useQuery({ queryKey: ["equipos", "todos"], queryFn: listarTodosLosEquipos });
 }
 
 export function useEquipo(id: number) {

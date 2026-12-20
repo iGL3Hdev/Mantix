@@ -10,7 +10,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatearFechaHora } from "@/lib/formato";
-import { useEquipos } from "@/modules/equipos/hooks";
+import { useTodosLosEquipos } from "@/modules/equipos/hooks";
 import { ETIQUETA_ESTADO_INCIDENCIA, ETIQUETA_PRIORIDAD } from "@/modules/incidencias/etiquetas";
 import { useIncidencias } from "@/modules/incidencias/hooks";
 import type {
@@ -34,7 +34,7 @@ export function ListadoIncidencias() {
   const hayFiltros = Object.keys(filtros).length > 0;
 
   const { data: incidencias, isPending, isError } = useIncidencias(filtros);
-  const { data: equipos } = useEquipos();
+  const { data: equipos } = useTodosLosEquipos();
 
   return (
     <div className="space-y-4">

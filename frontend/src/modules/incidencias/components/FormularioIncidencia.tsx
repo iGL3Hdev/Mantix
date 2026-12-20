@@ -16,7 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { ApiError } from "@/lib/api-client";
 import { mensajeDeError } from "@/lib/errores";
-import { useEquipos } from "@/modules/equipos/hooks";
+import { useTodosLosEquipos } from "@/modules/equipos/hooks";
 import { ETIQUETA_PRIORIDAD } from "@/modules/incidencias/etiquetas";
 import { useCrearIncidencia } from "@/modules/incidencias/hooks";
 import { esquemaIncidencia } from "@/modules/incidencias/schema";
@@ -43,7 +43,7 @@ export function FormularioIncidencia({
     defaultValues: VACIO,
   });
   const crear = useCrearIncidencia();
-  const { data: equipos } = useEquipos();
+  const { data: equipos } = useTodosLosEquipos();
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
 
   // Un equipo de baja no admite incidencias nuevas (RN-14): ni se ofrece.

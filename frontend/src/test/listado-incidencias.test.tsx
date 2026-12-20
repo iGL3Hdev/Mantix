@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { pagina } from "@/test/paginas";
 import type { Equipo } from "@/modules/equipos/types";
 import { ListadoIncidencias } from "@/modules/incidencias/components/ListadoIncidencias";
 import type { Incidencia } from "@/modules/incidencias/types";
@@ -100,7 +101,7 @@ describe("ListadoIncidencias", () => {
     incidencias = () => respuestaJson([FUGA, RUIDO]);
     fetchMock.mockReset();
     fetchMock.mockImplementation(async (url: string) =>
-      url.startsWith("/api/equipos") ? respuestaJson([BOMBA, PRENSA]) : incidencias(),
+      url.startsWith("/api/equipos") ? respuestaJson(pagina([BOMBA, PRENSA])) : incidencias(),
     );
     vi.stubGlobal("fetch", fetchMock);
   });

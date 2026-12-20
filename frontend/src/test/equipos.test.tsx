@@ -8,6 +8,7 @@ import {
   actualizarEquipo,
   darDeBajaEquipo,
   listarEquipos,
+  listarTodosLosEquipos,
   listarHistorialEquipo,
   obtenerEquipo,
   reactivarEquipo,
@@ -20,7 +21,9 @@ import {
   useEquipos,
   useHistorialEquipo,
   useReactivarEquipo,
+  useTodosLosEquipos,
 } from "@/modules/equipos/hooks";
+import { pagina } from "@/test/paginas";
 import type { Equipo, FiltrosEquipos, NuevoEquipo } from "@/modules/equipos/types";
 import type { EntradaHistorial } from "@/modules/historial/types";
 
@@ -95,7 +98,7 @@ describe("módulo de equipos", () => {
     localStorage.clear();
     fetchMock.mockReset();
     fetchMock.mockImplementation(async (url: string) =>
-      respuestaJson(url.startsWith("/api/equipos/") ? BOMBA : [BOMBA, PRENSA]),
+      respuestaJson(url.startsWith("/api/equipos/") ? BOMBA : pagina([BOMBA, PRENSA])),
     );
     vi.stubGlobal("fetch", fetchMock);
   });
@@ -107,7 +110,7 @@ describe("módulo de equipos", () => {
   it("listarEquipos sin filtros pide /api/equipos a secas", async () => {
     const equipos = await listarEquipos();
 
-    expect(equipos).toEqual([BOMBA, PRENSA]);
+    expect(equipos.contenido).toEqual([BOMBA, PRENSA]);
     expect(fetchMock.mock.lastCall?.[0]).toBe("/api/equipos");
   });
 
@@ -120,6 +123,28 @@ describe("módulo de equipos", () => {
     expect(parametros.get("q")).toBe("prensa");
   });
 
+  it("listarEquipos manda la página, el tamaño y el orden", async () => {
+    await listarEquipos({ page: 2, size: 10, sort: "nombre,desc" });
+
+    const parametros = urlPedida(0).searchParams;
+    expect(parametros.get("page")).toBe("2");
+    expect(parametros.get("size")).toBe("10");
+    expect(parametros.get("sort")).toBe("nombre,desc");
+  });
+
+  it("listarTodosLosEquipos pide el tamaño máximo y devuelve solo la lista", async () => {
+    const equipos = await listarTodosLosEquipos();
+
+    expect(equipos).toEqual([BOMBA, PRENSA]);
+    expect(urlPedida(0).searchParams.get("size")).toBe("100");
+  });
+
+  it("useTodosLosEquipos devuelve la lista sin paginar", async () => {
+    const { result } = renderHook(() => useTodosLosEquipos(), { wrapper: conCliente() });
+
+    await waitFor(() => expect(result.current.data).toEqual([BOMBA, PRENSA]));
+  });
+
   it("obtenerEquipo pide el equipo por su id", async () => {
     const equipo = await obtenerEquipo(7);
 
@@ -130,7 +155,7 @@ describe("módulo de equipos", () => {
   it("useEquipos devuelve la lista cuando llega", async () => {
     const { result } = renderHook(() => useEquipos(), { wrapper: conCliente() });
 
-    await waitFor(() => expect(result.current.data).toEqual([BOMBA, PRENSA]));
+    await waitFor(() => expect(result.current.data?.contenido).toEqual([BOMBA, PRENSA]));
   });
 
   it("useEquipos vuelve a pedir los datos cuando cambian los filtros", async () => {
@@ -296,18 +321,20 @@ describe("módulo de equipos", () => {
         nombre = "Bomba nueva";
         return respuestaJson({ ...BOMBA, nombre });
       }
-      return respuestaJson([{ ...BOMBA, nombre }]);
+      return respuestaJson(pagina([{ ...BOMBA, nombre }]));
     });
     const { result } = renderHook(() => ({ lista: useEquipos(), editar: useActualizarEquipo() }), {
       wrapper: conCliente(),
     });
-    await waitFor(() => expect(result.current.lista.data?.[0]?.nombre).toBe(BOMBA.nombre));
+    await waitFor(() => expect(result.current.lista.data?.contenido[0]?.nombre).toBe(BOMBA.nombre));
 
     act(() =>
       result.current.editar.mutate({ id: 7, datos: { nombre: "Bomba nueva", ubicacionId: 2 } }),
     );
 
-    await waitFor(() => expect(result.current.lista.data?.[0]?.nombre).toBe("Bomba nueva"));
+    await waitFor(() =>
+      expect(result.current.lista.data?.contenido[0]?.nombre).toBe("Bomba nueva"),
+    );
   });
 
   it("useActualizarEquipo deja a disposición el error de equipo de baja", async () => {

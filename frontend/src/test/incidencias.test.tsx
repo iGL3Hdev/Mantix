@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
+import { pagina } from "@/test/paginas";
 import { useEquipos } from "@/modules/equipos/hooks";
 import type { Equipo } from "@/modules/equipos/types";
 import type { ReactNode } from "react";
@@ -237,17 +238,21 @@ describe("módulo de incidencias (lectura)", () => {
           estado = "AVERIADO";
           return respuestaJson(FUGA, 201);
         }
-        return respuestaJson([{ ...BOMBA, estado }]);
+        return respuestaJson(pagina([{ ...BOMBA, estado }]));
       });
       const { result } = renderHook(
         () => ({ equipos: useEquipos(), crear: useCrearIncidencia() }),
         { wrapper: conCliente() },
       );
-      await waitFor(() => expect(result.current.equipos.data?.[0]?.estado).toBe("OPERATIVO"));
+      await waitFor(() =>
+        expect(result.current.equipos.data?.contenido[0]?.estado).toBe("OPERATIVO"),
+      );
 
       act(() => result.current.crear.mutate(NUEVA));
 
-      await waitFor(() => expect(result.current.equipos.data?.[0]?.estado).toBe("AVERIADO"));
+      await waitFor(() =>
+        expect(result.current.equipos.data?.contenido[0]?.estado).toBe("AVERIADO"),
+      );
     });
 
     it("useCrearIncidencia deja a disposición el error de equipo de baja (RN-14)", async () => {
@@ -321,7 +326,7 @@ describe("módulo de incidencias (lectura)", () => {
           return respuestaJson({ ...FUGA, estado: "DESCARTADA" });
         }
         if (url.startsWith("/api/equipos"))
-          return respuestaJson([{ ...BOMBA, estado: estadoEquipo }]);
+          return respuestaJson(pagina([{ ...BOMBA, estado: estadoEquipo }]));
         return respuestaJson([{ ...FUGA, estado: descartada ? "DESCARTADA" : "ABIERTA" }]);
       });
       const { result } = renderHook(
@@ -333,12 +338,16 @@ describe("módulo de incidencias (lectura)", () => {
         { wrapper: conCliente() },
       );
       await waitFor(() => expect(result.current.incidencias.data?.[0]?.estado).toBe("ABIERTA"));
-      await waitFor(() => expect(result.current.equipos.data?.[0]?.estado).toBe("AVERIADO"));
+      await waitFor(() =>
+        expect(result.current.equipos.data?.contenido[0]?.estado).toBe("AVERIADO"),
+      );
 
       act(() => result.current.descartar.mutate({ id: 5, comentario: "Duplicada" }));
 
       await waitFor(() => expect(result.current.incidencias.data?.[0]?.estado).toBe("DESCARTADA"));
-      await waitFor(() => expect(result.current.equipos.data?.[0]?.estado).toBe("OPERATIVO"));
+      await waitFor(() =>
+        expect(result.current.equipos.data?.contenido[0]?.estado).toBe("OPERATIVO"),
+      );
     });
 
     it("useReabrirIncidencia deja a disposición el error de una descartada (RN-17)", async () => {

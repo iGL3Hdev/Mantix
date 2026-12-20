@@ -1,6 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { CabeceraOrdenable } from "@/components/CabeceraOrdenable";
+import { Paginador } from "@/components/Paginador";
+import { aSort, type Orden } from "@/lib/paginacion";
 import {
   Table,
   TableBody,
@@ -26,6 +29,8 @@ export function ListadoEquipos() {
   const [estado, setEstado] = useState("");
   const [ubicacionId, setUbicacionId] = useState("");
   const [texto, setTexto] = useState("");
+  const [numeroPagina, setNumeroPagina] = useState(0);
+  const [orden, setOrden] = useState<Orden>({ campo: "codigo", sentido: "asc" });
 
   const filtros: FiltrosEquipos = {};
   if (estado !== "") filtros.estado = estado as EstadoEquipo;
@@ -34,7 +39,26 @@ export function ListadoEquipos() {
 
   const hayFiltros = Object.keys(filtros).length > 0;
 
-  const { data: equipos, isPending, isError } = useEquipos(filtros);
+  // Cambiar un filtro o el orden devuelve a la primera página.
+  function cambiarFiltro(poner: (valor: string) => void, valor: string) {
+    poner(valor);
+    setNumeroPagina(0);
+  }
+
+  function ordenarPor(campo: string) {
+    setOrden((actual) => ({
+      campo,
+      sentido: actual.campo === campo && actual.sentido === "asc" ? "desc" : "asc",
+    }));
+    setNumeroPagina(0);
+  }
+
+  const {
+    data: respuesta,
+    isPending,
+    isError,
+  } = useEquipos({ ...filtros, page: numeroPagina, sort: aSort(orden) });
+  const equipos = respuesta?.contenido;
   const { data: ubicaciones } = useUbicaciones();
 
   return (
@@ -45,13 +69,13 @@ export function ListadoEquipos() {
           aria-label="Buscar"
           placeholder="Buscar por código o nombre"
           value={texto}
-          onChange={(evento) => setTexto(evento.target.value)}
+          onChange={(evento) => cambiarFiltro(setTexto, evento.target.value)}
           className={`${CAMPO} w-64`}
         />
         <select
           aria-label="Estado"
           value={estado}
-          onChange={(evento) => setEstado(evento.target.value)}
+          onChange={(evento) => cambiarFiltro(setEstado, evento.target.value)}
           className={CAMPO}
         >
           <option value="">Todos los estados</option>
@@ -64,7 +88,7 @@ export function ListadoEquipos() {
         <select
           aria-label="Ubicación"
           value={ubicacionId}
-          onChange={(evento) => setUbicacionId(evento.target.value)}
+          onChange={(evento) => cambiarFiltro(setUbicacionId, evento.target.value)}
           className={CAMPO}
         >
           <option value="">Todas las ubicaciones</option>
@@ -91,12 +115,32 @@ export function ListadoEquipos() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Código</TableHead>
-              <TableHead>Nombre</TableHead>
+              <CabeceraOrdenable
+                campo="codigo"
+                etiqueta="Código"
+                orden={orden}
+                onOrdenar={ordenarPor}
+              />
+              <CabeceraOrdenable
+                campo="nombre"
+                etiqueta="Nombre"
+                orden={orden}
+                onOrdenar={ordenarPor}
+              />
               <TableHead>Fabricante</TableHead>
               <TableHead>Ubicación</TableHead>
-              <TableHead>Estado</TableHead>
-              <TableHead>Alta</TableHead>
+              <CabeceraOrdenable
+                campo="estado"
+                etiqueta="Estado"
+                orden={orden}
+                onOrdenar={ordenarPor}
+              />
+              <CabeceraOrdenable
+                campo="fechaAlta"
+                etiqueta="Alta"
+                orden={orden}
+                onOrdenar={ordenarPor}
+              />
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -120,6 +164,9 @@ export function ListadoEquipos() {
             ))}
           </TableBody>
         </Table>
+      )}
+      {respuesta !== undefined && (
+        <Paginador pagina={respuesta} unidad="equipos" onCambiar={setNumeroPagina} />
       )}
     </div>
   );
