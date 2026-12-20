@@ -484,57 +484,57 @@ Se marcan en el paso 5, al revisar la fase.
 
 ### Datos iniciales
 
-- [ ] **CA-01** · Con la base de datos vacía, el backend arranca, Flyway crea el esquema y carga al menos 1 responsable, 2 técnicos activos, 1 técnico inactivo y 3 ubicaciones. _(RN-08 · IT)_
+- [x] **CA-01** · Con la base de datos vacía, el backend arranca, Flyway crea el esquema y carga al menos 1 responsable, 2 técnicos activos, 1 técnico inactivo y 3 ubicaciones. _(RN-08 · IT)_
 
 ### Equipos
 
-- [ ] **CA-02** · Un responsable da de alta un equipo: `201`, estado `OPERATIVO` y una fila `ALTA` en su historial. _(RN-02, RN-05 · IT)_
-- [ ] **CA-03** · El alta con un código que ya existe devuelve `409` `RN-09`. _(RN-09 · IT)_
-- [ ] **CA-04** · Un técnico que intenta dar de alta o editar un equipo recibe `403` `RN-05`. _(RN-05 · IT)_
-- [ ] **CA-05** · Al editar un equipo cambian sus datos, pero no su código, y no se escribe historial. _(RN-09 · IT)_
-- [ ] **CA-06** · El listado de equipos filtra por estado, por ubicación y por texto en el código o el nombre. _(IT)_
-- [ ] **CA-07** · La baja de un equipo con una incidencia sin cerrar devuelve `409` `RN-12`. Sin incidencias abiertas y con motivo, el equipo pasa a `BAJA`. _(RN-12 · IT)_
-- [ ] **CA-08** · Sobre un equipo de `BAJA`, abrir una incidencia o editarlo devuelve `409` `RN-14`. _(RN-14 · IT)_
-- [ ] **CA-09** · Reactivar un equipo con motivo lo devuelve a `OPERATIVO`. Sin motivo, devuelve `400`. _(RN-13 · IT)_
+- [x] **CA-02** · Un responsable da de alta un equipo: `201`, estado `OPERATIVO` y una fila `ALTA` en su historial. _(RN-02, RN-05 · IT)_
+- [x] **CA-03** · El alta con un código que ya existe devuelve `409` `RN-09`. _(RN-09 · IT)_
+- [x] **CA-04** · Un técnico que intenta dar de alta o editar un equipo recibe `403` `RN-05`. _(RN-05 · IT)_
+- [x] **CA-05** · Al editar un equipo cambian sus datos, pero no su código, y no se escribe historial. _(RN-09 · IT)_
+- [x] **CA-06** · El listado de equipos filtra por estado, por ubicación y por texto en el código o el nombre. _(IT)_
+- [x] **CA-07** · La baja de un equipo con una incidencia sin cerrar devuelve `409` `RN-12`. Sin incidencias abiertas y con motivo, el equipo pasa a `BAJA`. _(RN-12 · IT)_
+- [x] **CA-08** · Sobre un equipo de `BAJA`, abrir una incidencia o editarlo devuelve `409` `RN-14`. _(RN-14 · IT)_
+- [x] **CA-09** · Reactivar un equipo con motivo lo devuelve a `OPERATIVO`. Sin motivo, devuelve `400`. _(RN-13 · IT)_
 
 ### Incidencias
 
-- [ ] **CA-10** · Un técnico o un responsable abren una incidencia: estado `ABIERTA`, `reportadaPor` es el usuario de la cabecera y queda una fila `ALTA`. _(RN-02 · IT)_
-- [ ] **CA-11** · Al abrir una incidencia `CRITICA`, el equipo pasa a `AVERIADO`. Su fila de historial tiene como `origenId` el alta de la incidencia. _(RN-10 · IT)_
-- [ ] **CA-12** · Con dos incidencias `CRITICA` sin cerrar, cerrar una deja el equipo `AVERIADO`, y cerrar la segunda lo devuelve a `OPERATIVO`. _(RN-11 · IT)_
-- [ ] **CA-13** · Bajar la prioridad de la única `CRITICA` devuelve el equipo a `OPERATIVO`, y subirla otra vez a `CRITICA` lo vuelve a poner `AVERIADO`. Cada cambio deja una fila `CAMBIO_PRIORIDAD`. _(RN-10, RN-11, RN-15 · IT)_
-- [ ] **CA-14** · Cambiar la prioridad de una incidencia `CERRADA` o `DESCARTADA` devuelve `409` `RN-15`. _(RN-15 · IT)_
-- [ ] **CA-15** · Descartar una incidencia `ABIERTA` con motivo la deja en `DESCARTADA`. Descartar una `EN_CURSO` devuelve `409`, y reabrir una `DESCARTADA` también. _(RN-16, RN-17 · IT)_
-- [ ] **CA-16** · Reabrir una incidencia `CERRADA` con motivo la deja `ABIERTA` y vacía `fechaCierre`. _(RN-17 · IT)_
-- [ ] **CA-17** · Un técnico que intenta descartar o reabrir una incidencia, o cambiar su prioridad, recibe `403` `RN-05`. _(RN-05 · IT)_
+- [x] **CA-10** · Un técnico o un responsable abren una incidencia: estado `ABIERTA`, `reportadaPor` es el usuario de la cabecera y queda una fila `ALTA`. _(RN-02 · IT)_
+- [x] **CA-11** · Al abrir una incidencia `CRITICA`, el equipo pasa a `AVERIADO`. Su fila de historial tiene como `origenId` el alta de la incidencia. _(RN-10 · IT)_
+- [x] **CA-12** · Con dos incidencias `CRITICA` sin cerrar, cerrar una deja el equipo `AVERIADO`, y cerrar la segunda lo devuelve a `OPERATIVO`. _(RN-11 · IT)_
+- [x] **CA-13** · Bajar la prioridad de la única `CRITICA` devuelve el equipo a `OPERATIVO`, y subirla otra vez a `CRITICA` lo vuelve a poner `AVERIADO`. Cada cambio deja una fila `CAMBIO_PRIORIDAD`. _(RN-10, RN-11, RN-15 · IT)_
+- [x] **CA-14** · Cambiar la prioridad de una incidencia `CERRADA` o `DESCARTADA` devuelve `409` `RN-15`. _(RN-15 · IT)_
+- [x] **CA-15** · Descartar una incidencia `ABIERTA` con motivo la deja en `DESCARTADA`. Descartar una `EN_CURSO` devuelve `409`, y reabrir una `DESCARTADA` también. _(RN-16, RN-17 · IT)_
+- [x] **CA-16** · Reabrir una incidencia `CERRADA` con motivo la deja `ABIERTA` y vacía `fechaCierre`. _(RN-17 · IT)_
+- [x] **CA-17** · Un técnico que intenta descartar o reabrir una incidencia, o cambiar su prioridad, recibe `403` `RN-05`. _(RN-05 · IT)_
 
 ### Órdenes de trabajo
 
-- [ ] **CA-18** · Un responsable crea una orden. Sin técnico queda `PENDIENTE` y con técnico, `ASIGNADA`. En los dos casos, la incidencia pasa a `EN_CURSO`. _(RN-18, RN-19 · IT)_
-- [ ] **CA-19** · Crear una orden para una incidencia que ya tiene una orden sin cerrar devuelve `409`. _(RN-19, RN-20 · IT)_
-- [ ] **CA-20** · Asignar una orden a un responsable devuelve `403` `RN-07`, y a un técnico inactivo, `403` `RN-04`. _(RN-04, RN-07 · IT)_
-- [ ] **CA-21** · Un técnico que no es el asignado no puede empezar ni resolver la orden (`403` `RN-06`). Cuando el asignado la empieza, pasa a `EN_CURSO` y se rellena `fechaInicio`. _(RN-06 · IT)_
-- [ ] **CA-22** · Resolver sin resolución devuelve `400`. Con resolución, la orden pasa a `RESUELTA`, se rellena `fechaFin` y el comentario de la fila del historial es la resolución. _(RN-21 · IT)_
-- [ ] **CA-23** · Rechazar con motivo devuelve la orden a `EN_CURSO` y vacía `fechaFin`. Si se vuelve a resolver, el historial conserva las dos resoluciones. _(RN-22 · IT)_
-- [ ] **CA-24** · Al validar una orden `RESUELTA`, la orden y la incidencia quedan `CERRADA`, se rellena `fechaCierre`, y la fila de la incidencia tiene como `origenId` la de la orden. _(RN-11, RN-18 · IT)_
-- [ ] **CA-25** · Cancelar una orden con motivo la deja `CANCELADA` y la incidencia vuelve a `ABIERTA`. Después se puede crear una orden nueva para esa incidencia. _(RN-18, RN-20, RN-22 · IT)_
-- [ ] **CA-26** · Cualquier acción sobre una orden `CERRADA` o `CANCELADA` devuelve `409` `RN-23`. _(RN-23 · IT)_
-- [ ] **CA-27** · Reasignar una orden `ASIGNADA` deja una fila `CAMBIO_TECNICO`. Reasignarla cuando está `EN_CURSO`, o al mismo técnico, devuelve `409` `RN-24`. _(RN-24 · IT)_
-- [ ] **CA-28** · Una transición que no está en el apartado 2 (p. ej. validar una orden `ASIGNADA`) devuelve `409` `RN-01`. _(RN-01 · IT)_
+- [x] **CA-18** · Un responsable crea una orden. Sin técnico queda `PENDIENTE` y con técnico, `ASIGNADA`. En los dos casos, la incidencia pasa a `EN_CURSO`. _(RN-18, RN-19 · IT)_
+- [x] **CA-19** · Crear una orden para una incidencia que ya tiene una orden sin cerrar devuelve `409`. _(RN-19, RN-20 · IT)_
+- [x] **CA-20** · Asignar una orden a un responsable devuelve `403` `RN-07`, y a un técnico inactivo, `403` `RN-04`. _(RN-04, RN-07 · IT)_
+- [x] **CA-21** · Un técnico que no es el asignado no puede empezar ni resolver la orden (`403` `RN-06`). Cuando el asignado la empieza, pasa a `EN_CURSO` y se rellena `fechaInicio`. _(RN-06 · IT)_
+- [x] **CA-22** · Resolver sin resolución devuelve `400`. Con resolución, la orden pasa a `RESUELTA`, se rellena `fechaFin` y el comentario de la fila del historial es la resolución. _(RN-21 · IT)_
+- [x] **CA-23** · Rechazar con motivo devuelve la orden a `EN_CURSO` y vacía `fechaFin`. Si se vuelve a resolver, el historial conserva las dos resoluciones. _(RN-22 · IT)_
+- [x] **CA-24** · Al validar una orden `RESUELTA`, la orden y la incidencia quedan `CERRADA`, se rellena `fechaCierre`, y la fila de la incidencia tiene como `origenId` la de la orden. _(RN-11, RN-18 · IT)_
+- [x] **CA-25** · Cancelar una orden con motivo la deja `CANCELADA` y la incidencia vuelve a `ABIERTA`. Después se puede crear una orden nueva para esa incidencia. _(RN-18, RN-20, RN-22 · IT)_
+- [x] **CA-26** · Cualquier acción sobre una orden `CERRADA` o `CANCELADA` devuelve `409` `RN-23`. _(RN-23 · IT)_
+- [x] **CA-27** · Reasignar una orden `ASIGNADA` deja una fila `CAMBIO_TECNICO`. Reasignarla cuando está `EN_CURSO`, o al mismo técnico, devuelve `409` `RN-24`. _(RN-24 · IT)_
+- [x] **CA-28** · Una transición que no está en el apartado 2 (p. ej. validar una orden `ASIGNADA`) devuelve `409` `RN-01`. _(RN-01 · IT)_
 
 ### Transversales
 
-- [ ] **CA-29** · Una petición de escritura sin `X-Usuario-Id`, o con un id que no existe, devuelve `401`. _(IT)_
-- [ ] **CA-30** · Un usuario inactivo que intenta escribir recibe `403` `RN-04`. _(RN-04 · IT)_
-- [ ] **CA-31** · Todos los errores se devuelven como `application/problem+json` con `codigo`. Los de validación añaden `errores` con el campo afectado. _(IT)_
-- [ ] **CA-32** · Una acción rechazada no deja cambios en ninguna tabla, tampoco en el historial. _(RN-02 · IT)_
-- [ ] **CA-33** · No hay ningún endpoint para modificar o borrar el historial: `PUT` y `DELETE` sobre él devuelven `405`. _(RN-03 · IT)_
-- [ ] **CA-34** · El historial de una incidencia incluye las filas de sus órdenes, en orden cronológico. _(IT)_
+- [x] **CA-29** · Una petición de escritura sin `X-Usuario-Id`, o con un id que no existe, devuelve `401`. _(IT)_
+- [x] **CA-30** · Un usuario inactivo que intenta escribir recibe `403` `RN-04`. _(RN-04 · IT)_
+- [x] **CA-31** · Todos los errores se devuelven como `application/problem+json` con `codigo`. Los de validación añaden `errores` con el campo afectado. _(IT)_
+- [x] **CA-32** · Una acción rechazada no deja cambios en ninguna tabla, tampoco en el historial. _(RN-02 · IT)_
+- [x] **CA-33** · No hay ningún endpoint para modificar o borrar el historial: `PUT` y `DELETE` sobre él devuelven `405`. _(RN-03 · IT)_
+- [x] **CA-34** · El historial de una incidencia incluye las filas de sus órdenes, en orden cronológico. _(IT)_
 
 ### Flujo completo
 
-- [ ] **CA-35** · Desde el navegador se puede recorrer el ciclo entero: alta de un equipo, incidencia `CRITICA` (el equipo pasa a `AVERIADO`), orden, asignación, inicio, resolución, rechazo, nueva resolución y validación. Al final, el detalle de la incidencia muestra el historial completo y el equipo vuelve a `OPERATIVO`. _(Manual)_
-- [ ] **CA-36** · El selector de usuario cambia quién hace las acciones, y la interfaz solo ofrece las acciones que el perfil y el estado permiten. _(Manual)_
-- [ ] **CA-37** · Desde un clon limpio, `docker compose up` deja la aplicación usable. _(Manual)_
+- [x] **CA-35** · Desde el navegador se puede recorrer el ciclo entero: alta de un equipo, incidencia `CRITICA` (el equipo pasa a `AVERIADO`), orden, asignación, inicio, resolución, rechazo, nueva resolución y validación. Al final, el detalle de la incidencia muestra el historial completo y el equipo vuelve a `OPERATIVO`. _(Manual)_
+- [x] **CA-36** · El selector de usuario cambia quién hace las acciones, y la interfaz solo ofrece las acciones que el perfil y el estado permiten. _(Manual)_
+- [x] **CA-37** · Desde un clon limpio, `docker compose up` deja la aplicación usable. _(Manual)_
 
 Todas las reglas `RN-xx` aparecen en al menos un criterio. Además, cada regla tiene al menos un test en el paso 3: de servicio las de transiciones y permisos, y de integración de la API las que dependen de la capa web (RN-03, RN-08, RN-21 y RN-22).

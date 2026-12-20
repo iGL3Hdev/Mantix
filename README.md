@@ -10,7 +10,28 @@ Gestión del mantenimiento industrial: equipos, incidencias y órdenes de trabaj
 | `backend/`  | API REST: Spring Boot, JPA, Flyway y MySQL                  |
 | `docs/`     | Guía, plan de trabajo, decisiones y especificaciones        |
 
-## Para empezar
+## Arranque con Docker
+
+Con Docker Desktop abierto, desde la raíz del repositorio:
+
+```powershell
+docker compose up -d --build
+```
+
+Levanta los tres servicios (base de datos, backend y frontend) y no necesita ningún archivo `.env`:
+
+| Servicio    | Contenedor        | Dirección                                      |
+| ----------- | ----------------- | ---------------------------------------------- |
+| Aplicación  | `mantix-frontend` | http://localhost:3000 (la API cuelga de `/api`) |
+| API         | `mantix-backend`  | http://localhost:8080                          |
+| MySQL       | `mantix-db`       | `localhost:3309` (usuario y clave `mantix`)    |
+
+- Los datos se guardan en el volumen `mantix-datos`: `docker compose down` los conserva y `docker compose down -v` los borra.
+- Para cambiar contraseñas o puertos, copia `.env.example` como `.env` y ajústalo (el `.env` no se sube al repositorio).
+- La primera vez Flyway crea las tablas y carga un responsable, tres técnicos y tres ubicaciones. En la aplicación se elige el usuario que actúa desde el selector de usuario.
+- Para desarrollar con recarga en caliente, mira los README de cada carpeta. La base de datos de `backend/README.md` usa el mismo nombre de contenedor (`mantix-db`) que el compose: usa uno u otro, no los dos a la vez.
+
+## Desarrollo sin Docker para el código
 
 - **Backend:** [`backend/README.md`](backend/README.md) (MySQL en Docker y `mvnw spring-boot:run`).
 - **Frontend:** [`frontend/README.md`](frontend/README.md) (`npm install` y `npm run dev`).

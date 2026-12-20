@@ -194,7 +194,7 @@ Tareas:
 - [x] `Dockerfile` del frontend: compila con Node 22 y ejecuta solo `.output` con el servidor de Nitro, sin root. El destino del proxy de `/api` se fija al construir (`ARG API_URL`, por defecto `http://backend:8080` en la imagen) y sigue siendo `localhost:8080` en desarrollo. Comprobado: la landing, `/app/...` y `/api` (con su cabecera `X-Usuario-Id` y los errores de la API) responden a través del contenedor.
 - [x] `docker-compose.yml` con MySQL (volumen `mantix-datos` y healthcheck), backend y frontend, agrupados bajo el proyecto `mantix`; el backend espera a que la base esté sana.
 - [x] `.env.example` con las variables necesarias (`.env` ignorado por Git).
-- [ ] Repasar cada criterio `CA-xx` de `docs/backend.md` y marcarlo.
+- [x] Repasar cada criterio `CA-xx` de `docs/backend.md` y marcarlo. Hecho: los 37 marcados (CA-01 a CA-34 respaldados por los 390 tests del backend; CA-35, CA-36 y CA-37 comprobados a mano o con tests del frontend).
 - [ ] Etiquetar `v1.0-mvp`.
 
 Archivos:
@@ -308,4 +308,5 @@ Cada una se elige por separado y solo si aporta algo nuevo que aprender.
 | 2026-12-19 | 5    | Docker: `docker-compose.yml` en la raíz con `db` (MySQL 8.4, volumen `mantix-datos` conservado del contenedor anterior, healthcheck), `backend` (imagen en dos etapas con JDK 21 y JRE 21; usa `DB_URL`/`DB_USER`/`DB_PASSWORD`) y `frontend` (Node 22, servidor de Nitro). Nombres fijos `mantix-db`, `mantix-backend` y `mantix-frontend` bajo el proyecto `mantix`. `vite build` falla en Windows (`readlink` sobre un directorio de `tslib`, en el paso de rastreo de Nitro) pero compila bien dentro de Docker; no afecta al desarrollo con `npm run dev` | |
 | 2026-12-19 | 4    | Prueba a mano del flujo completo contra el backend real (equipo, incidencia crítica con avería, orden, empezar, resolver, validar, cierre y equipo operativo; rechazos por permisos): todo correcto. Único punto de fricción: «Empezar» se ofrece a cualquier usuario y solo puede el técnico asignado (RN-06); se deja para la fase 2 junto con los permisos por perfil | |
 | 2026-12-20 | 5    | CA-36: la interfaz solo ofrece las acciones que permite el perfil (hook `usePermisos`; órdenes, incidencias y equipos), con tests por perfil. Backend: 390 tests en verde. 291 tests de frontend | |
+| 2026-12-20 | 5    | Repaso de los 37 criterios: CA-35 probado a mano (ciclo con rechazo y segunda resolución, equipo de nuevo operativo, historial completo) y CA-37 con un clon limpio sin `.env` (`docker compose up -d --build`: web y API responden). README con el arranque con Docker | |
 | 2026-10-18 | 1    | Se quita la etiqueta `v0.1-landing` de los criterios de cierre. Paso cerrado | `40276b1` |
