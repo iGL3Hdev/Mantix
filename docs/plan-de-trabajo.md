@@ -195,7 +195,7 @@ Tareas:
 - [x] `docker-compose.yml` con MySQL (volumen `mantix-datos` y healthcheck), backend y frontend, agrupados bajo el proyecto `mantix`; el backend espera a que la base esté sana.
 - [x] `.env.example` con las variables necesarias (`.env` ignorado por Git).
 - [x] Repasar cada criterio `CA-xx` de `docs/backend.md` y marcarlo. Hecho: los 37 marcados (CA-01 a CA-34 respaldados por los 390 tests del backend; CA-35, CA-36 y CA-37 comprobados a mano o con tests del frontend).
-- [ ] Etiquetar `v1.0-mvp`.
+- [x] Etiquetar `v1.0-mvp`.
 
 Archivos:
 
