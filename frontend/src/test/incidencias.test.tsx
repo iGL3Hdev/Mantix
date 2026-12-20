@@ -118,7 +118,7 @@ describe("módulo de incidencias (lectura)", () => {
     fetchMock.mockImplementation(async (url: string) => {
       if (url.endsWith("/historial")) return respuestaJson([ALTA]);
       if (url.startsWith("/api/incidencias/")) return respuestaJson(FUGA);
-      return respuestaJson([FUGA, RUIDO]);
+      return respuestaJson(pagina([FUGA, RUIDO]));
     });
     vi.stubGlobal("fetch", fetchMock);
   });
@@ -127,10 +127,19 @@ describe("módulo de incidencias (lectura)", () => {
     vi.unstubAllGlobals();
   });
 
+  it("listarIncidencias manda la página, el tamaño y el orden", async () => {
+    await listarIncidencias({ page: 1, size: 5, sort: "titulo,desc" });
+
+    const parametros = urlPedida(0).searchParams;
+    expect(parametros.get("page")).toBe("1");
+    expect(parametros.get("size")).toBe("5");
+    expect(parametros.get("sort")).toBe("titulo,desc");
+  });
+
   it("listarIncidencias sin filtros pide /api/incidencias a secas", async () => {
     const incidencias = await listarIncidencias();
 
-    expect(incidencias).toEqual([FUGA, RUIDO]);
+    expect(incidencias.contenido).toEqual([FUGA, RUIDO]);
     expect(fetchMock.mock.lastCall?.[0]).toBe("/api/incidencias");
   });
 
@@ -160,7 +169,7 @@ describe("módulo de incidencias (lectura)", () => {
   it("useIncidencias devuelve la lista cuando llega", async () => {
     const { result } = renderHook(() => useIncidencias(), { wrapper: conCliente() });
 
-    await waitFor(() => expect(result.current.data).toEqual([FUGA, RUIDO]));
+    await waitFor(() => expect(result.current.data?.contenido).toEqual([FUGA, RUIDO]));
   });
 
   it("useIncidencias vuelve a pedir los datos cuando cambian los filtros", async () => {
@@ -218,17 +227,17 @@ describe("módulo de incidencias (lectura)", () => {
           guardadas.push(FUGA);
           return respuestaJson(FUGA, 201);
         }
-        return respuestaJson(guardadas);
+        return respuestaJson(pagina(guardadas));
       });
       const { result } = renderHook(
         () => ({ lista: useIncidencias(), crear: useCrearIncidencia() }),
         { wrapper: conCliente() },
       );
-      await waitFor(() => expect(result.current.lista.data).toHaveLength(1));
+      await waitFor(() => expect(result.current.lista.data?.contenido).toHaveLength(1));
 
       act(() => result.current.crear.mutate(NUEVA));
 
-      await waitFor(() => expect(result.current.lista.data).toHaveLength(2));
+      await waitFor(() => expect(result.current.lista.data?.contenido).toHaveLength(2));
     });
 
     it("useCrearIncidencia también refresca los equipos: abrir una crítica los avería (RN-10)", async () => {
@@ -327,7 +336,7 @@ describe("módulo de incidencias (lectura)", () => {
         }
         if (url.startsWith("/api/equipos"))
           return respuestaJson(pagina([{ ...BOMBA, estado: estadoEquipo }]));
-        return respuestaJson([{ ...FUGA, estado: descartada ? "DESCARTADA" : "ABIERTA" }]);
+        return respuestaJson(pagina([{ ...FUGA, estado: descartada ? "DESCARTADA" : "ABIERTA" }]));
       });
       const { result } = renderHook(
         () => ({
@@ -337,14 +346,18 @@ describe("módulo de incidencias (lectura)", () => {
         }),
         { wrapper: conCliente() },
       );
-      await waitFor(() => expect(result.current.incidencias.data?.[0]?.estado).toBe("ABIERTA"));
+      await waitFor(() =>
+        expect(result.current.incidencias.data?.contenido[0]?.estado).toBe("ABIERTA"),
+      );
       await waitFor(() =>
         expect(result.current.equipos.data?.contenido[0]?.estado).toBe("AVERIADO"),
       );
 
       act(() => result.current.descartar.mutate({ id: 5, comentario: "Duplicada" }));
 
-      await waitFor(() => expect(result.current.incidencias.data?.[0]?.estado).toBe("DESCARTADA"));
+      await waitFor(() =>
+        expect(result.current.incidencias.data?.contenido[0]?.estado).toBe("DESCARTADA"),
+      );
       await waitFor(() =>
         expect(result.current.equipos.data?.contenido[0]?.estado).toBe("OPERATIVO"),
       );

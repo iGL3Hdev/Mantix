@@ -1,6 +1,9 @@
 import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 
+import { CabeceraOrdenable } from "@/components/CabeceraOrdenable";
+import { Paginador } from "@/components/Paginador";
+import { aSort, type Orden } from "@/lib/paginacion";
 import {
   Table,
   TableBody,
@@ -25,6 +28,8 @@ export function ListadoIncidencias() {
   const [estado, setEstado] = useState("");
   const [prioridad, setPrioridad] = useState("");
   const [equipoId, setEquipoId] = useState("");
+  const [numeroPagina, setNumeroPagina] = useState(0);
+  const [orden, setOrden] = useState<Orden>({ campo: "fechaApertura", sentido: "desc" });
 
   const filtros: FiltrosIncidencias = {};
   if (estado !== "") filtros.estado = estado as EstadoIncidencia;
@@ -33,7 +38,26 @@ export function ListadoIncidencias() {
 
   const hayFiltros = Object.keys(filtros).length > 0;
 
-  const { data: incidencias, isPending, isError } = useIncidencias(filtros);
+  // Cambiar un filtro o el orden devuelve a la primera página.
+  function cambiarFiltro(poner: (valor: string) => void, valor: string) {
+    poner(valor);
+    setNumeroPagina(0);
+  }
+
+  function ordenarPor(campo: string) {
+    setOrden((actual) => ({
+      campo,
+      sentido: actual.campo === campo && actual.sentido === "asc" ? "desc" : "asc",
+    }));
+    setNumeroPagina(0);
+  }
+
+  const {
+    data: respuesta,
+    isPending,
+    isError,
+  } = useIncidencias({ ...filtros, page: numeroPagina, sort: aSort(orden) });
+  const incidencias = respuesta?.contenido;
   const { data: equipos } = useTodosLosEquipos();
 
   return (
@@ -42,7 +66,7 @@ export function ListadoIncidencias() {
         <select
           aria-label="Estado"
           value={estado}
-          onChange={(evento) => setEstado(evento.target.value)}
+          onChange={(evento) => cambiarFiltro(setEstado, evento.target.value)}
           className={CAMPO}
         >
           <option value="">Todos los estados</option>
@@ -55,7 +79,7 @@ export function ListadoIncidencias() {
         <select
           aria-label="Prioridad"
           value={prioridad}
-          onChange={(evento) => setPrioridad(evento.target.value)}
+          onChange={(evento) => cambiarFiltro(setPrioridad, evento.target.value)}
           className={CAMPO}
         >
           <option value="">Todas las prioridades</option>
@@ -68,7 +92,7 @@ export function ListadoIncidencias() {
         <select
           aria-label="Equipo"
           value={equipoId}
-          onChange={(evento) => setEquipoId(evento.target.value)}
+          onChange={(evento) => cambiarFiltro(setEquipoId, evento.target.value)}
           className={CAMPO}
         >
           <option value="">Todos los equipos</option>
@@ -95,11 +119,31 @@ export function ListadoIncidencias() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Título</TableHead>
-              <TableHead>Equipo</TableHead>
+              <CabeceraOrdenable
+                campo="titulo"
+                etiqueta="Título"
+                orden={orden}
+                onOrdenar={ordenarPor}
+              />
+              <CabeceraOrdenable
+                campo="equipo"
+                etiqueta="Equipo"
+                orden={orden}
+                onOrdenar={ordenarPor}
+              />
               <TableHead>Prioridad</TableHead>
-              <TableHead>Estado</TableHead>
-              <TableHead>Apertura</TableHead>
+              <CabeceraOrdenable
+                campo="estado"
+                etiqueta="Estado"
+                orden={orden}
+                onOrdenar={ordenarPor}
+              />
+              <CabeceraOrdenable
+                campo="fechaApertura"
+                etiqueta="Apertura"
+                orden={orden}
+                onOrdenar={ordenarPor}
+              />
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -122,6 +166,9 @@ export function ListadoIncidencias() {
             ))}
           </TableBody>
         </Table>
+      )}
+      {respuesta !== undefined && (
+        <Paginador pagina={respuesta} unidad="incidencias" onCambiar={setNumeroPagina} />
       )}
     </div>
   );

@@ -1,4 +1,10 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
 
 import {
   cambiarPrioridadIncidencia,
@@ -20,6 +26,7 @@ export function useIncidencias(filtros: FiltrosIncidencias = {}) {
   return useQuery({
     queryKey: ["incidencias", filtros],
     queryFn: () => listarIncidencias(filtros),
+    placeholderData: keepPreviousData,
   });
 }
 

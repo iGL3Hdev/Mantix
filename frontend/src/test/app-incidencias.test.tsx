@@ -59,7 +59,7 @@ describe("Incidencias en la aplicación", () => {
       if (peticion?.method === "POST") return respuestaJson({ ...INCIDENCIA, ordenes: [] }, 201);
       if (url === "/api/incidencias/5/historial") return respuestaJson([]);
       if (url === "/api/incidencias/5") return respuestaJson({ ...INCIDENCIA, ordenes: [] });
-      if (url.startsWith("/api/incidencias")) return respuestaJson([INCIDENCIA]);
+      if (url.startsWith("/api/incidencias")) return respuestaJson(pagina([INCIDENCIA]));
       if (url.startsWith("/api/equipos")) return respuestaJson(pagina([EQUIPO]));
       return respuestaJson([]);
     });

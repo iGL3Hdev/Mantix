@@ -7,6 +7,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -34,6 +36,7 @@ import com.mantix.web.dto.EntradaHistorialResponse;
 import com.mantix.web.dto.IncidenciaDetalleResponse;
 import com.mantix.web.dto.IncidenciaRequest;
 import com.mantix.web.dto.IncidenciaResponse;
+import com.mantix.web.dto.Pagina;
 import com.mantix.web.dto.PrioridadRequest;
 import com.mantix.web.dto.ResumenOrden;
 import com.mantix.web.dto.EntradaHistorialResponse;
@@ -61,14 +64,25 @@ public class IncidenciaController {
 		this.historial = historial;
 	}
 
+	// Campos por los que se puede ordenar y su nombre en la entidad. La prioridad queda fuera: se guarda como
+	// texto y ordenaría alfabéticamente (ALTA, BAJA, CRITICA, MEDIA), no por gravedad.
+	private static final Map<String, String> ORDENABLES = Map.of("titulo", "titulo", "estado", "estado",
+			"fechaApertura", "fechaApertura", "equipo", "equipo.codigo");
+
 	@GetMapping
-	public List<IncidenciaResponse> listar(@RequestParam(required = false) EstadoIncidencia estado,
-			@RequestParam(required = false) Prioridad prioridad, @RequestParam(required = false) Long equipoId) {
-		List<Incidencia> lista = incidencias.buscar(estado, prioridad, equipoId);
+	public Pagina<IncidenciaResponse> listar(@RequestParam(required = false) EstadoIncidencia estado,
+			@RequestParam(required = false) Prioridad prioridad, @RequestParam(required = false) Long equipoId,
+			@RequestParam(defaultValue = "0") int page,
+			@RequestParam(defaultValue = Paginacion.TAMANO_POR_DEFECTO) int size,
+			@RequestParam(required = false) String sort) {
+		var paginacion = Paginacion.de(page, size, sort, ORDENABLES,
+				Sort.by(Sort.Direction.DESC, "fechaApertura", "id"));
+		Page<Incidencia> resultado = incidencias.buscar(estado, prioridad, equipoId, paginacion);
+		List<Incidencia> lista = resultado.getContent();
 		Map<Long, Long> ordenActiva = ordenes
 				.findByIncidenciaIdInAndEstadoIn(lista.stream().map(Incidencia::getId).toList(), SIN_CERRAR).stream()
 				.collect(Collectors.toMap(o -> o.getIncidencia().getId(), OrdenTrabajo::getId));
-		return lista.stream().map(i -> IncidenciaResponse.de(i, ordenActiva.get(i.getId()))).toList();
+		return Pagina.de(resultado, i -> IncidenciaResponse.de(i, ordenActiva.get(i.getId())));
 	}
 
 	@GetMapping("/{id}")

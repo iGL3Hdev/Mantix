@@ -1,4 +1,5 @@
 import { apiFetch } from "@/lib/api-client";
+import type { Pagina } from "@/lib/paginacion";
 import type { EntradaHistorial } from "@/modules/historial/types";
 import type {
   FiltrosIncidencias,
@@ -8,8 +9,8 @@ import type {
   PrioridadIncidencia,
 } from "@/modules/incidencias/types";
 
-export function listarIncidencias(filtros: FiltrosIncidencias = {}): Promise<Incidencia[]> {
-  return apiFetch<Incidencia[]>("/incidencias", { params: filtros });
+export function listarIncidencias(filtros: FiltrosIncidencias = {}): Promise<Pagina<Incidencia>> {
+  return apiFetch<Pagina<Incidencia>>("/incidencias", { params: filtros });
 }
 
 export function obtenerIncidencia(id: number): Promise<IncidenciaDetalle> {

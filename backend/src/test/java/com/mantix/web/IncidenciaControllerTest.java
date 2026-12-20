@@ -102,7 +102,7 @@ public class IncidenciaControllerTest {
 		mvc.perform(get("/api/incidencias"))
 				.andExpect(status().isOk())
 				.andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-				.andExpect(jsonPath("$[*].titulo", contains("Tercera", "Segunda", "Primera")));
+				.andExpect(jsonPath("$.contenido[*].titulo", contains("Tercera", "Segunda", "Primera")));
 	}
 
 	@Test
@@ -110,22 +110,22 @@ public class IncidenciaControllerTest {
 		Incidencia fuga = incidencia(bomba, "Fuga en el sello", Prioridad.ALTA, LUNES);
 
 		mvc.perform(get("/api/incidencias"))
-				.andExpect(jsonPath("$[0].*", hasSize(10)))
-				.andExpect(jsonPath("$[0].id").value(fuga.getId()))
-				.andExpect(jsonPath("$[0].titulo").value("Fuga en el sello"))
-				.andExpect(jsonPath("$[0].descripcion").value("Descripción de Fuga en el sello"))
-				.andExpect(jsonPath("$[0].prioridad").value("ALTA"))
-				.andExpect(jsonPath("$[0].estado").value("ABIERTA"))
-				.andExpect(jsonPath("$[0].fechaApertura").value("2026-10-19T09:00:00Z"))
-				.andExpect(jsonPath("$[0].fechaCierre").value(nullValue()))
-				.andExpect(jsonPath("$[0].ordenActivaId").value(nullValue()))
-				.andExpect(jsonPath("$[0].equipo.*", hasSize(3)))
-				.andExpect(jsonPath("$[0].equipo.id").value(bomba.getId()))
-				.andExpect(jsonPath("$[0].equipo.codigo").value("BOM-001"))
-				.andExpect(jsonPath("$[0].equipo.nombre").value("Bomba de agua"))
-				.andExpect(jsonPath("$[0].reportadaPor.*", hasSize(2)))
-				.andExpect(jsonPath("$[0].reportadaPor.id").value(tecnico.getId()))
-				.andExpect(jsonPath("$[0].reportadaPor.nombre").value(tecnico.getNombre()));
+				.andExpect(jsonPath("$.contenido[0].*", hasSize(10)))
+				.andExpect(jsonPath("$.contenido[0].id").value(fuga.getId()))
+				.andExpect(jsonPath("$.contenido[0].titulo").value("Fuga en el sello"))
+				.andExpect(jsonPath("$.contenido[0].descripcion").value("Descripción de Fuga en el sello"))
+				.andExpect(jsonPath("$.contenido[0].prioridad").value("ALTA"))
+				.andExpect(jsonPath("$.contenido[0].estado").value("ABIERTA"))
+				.andExpect(jsonPath("$.contenido[0].fechaApertura").value("2026-10-19T09:00:00Z"))
+				.andExpect(jsonPath("$.contenido[0].fechaCierre").value(nullValue()))
+				.andExpect(jsonPath("$.contenido[0].ordenActivaId").value(nullValue()))
+				.andExpect(jsonPath("$.contenido[0].equipo.*", hasSize(3)))
+				.andExpect(jsonPath("$.contenido[0].equipo.id").value(bomba.getId()))
+				.andExpect(jsonPath("$.contenido[0].equipo.codigo").value("BOM-001"))
+				.andExpect(jsonPath("$.contenido[0].equipo.nombre").value("Bomba de agua"))
+				.andExpect(jsonPath("$.contenido[0].reportadaPor.*", hasSize(2)))
+				.andExpect(jsonPath("$.contenido[0].reportadaPor.id").value(tecnico.getId()))
+				.andExpect(jsonPath("$.contenido[0].reportadaPor.nombre").value(tecnico.getNombre()));
 	}
 
 	@Test
@@ -137,9 +137,9 @@ public class IncidenciaControllerTest {
 
 		mvc.perform(get("/api/incidencias").param("estado", "DESCARTADA"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$", hasSize(1)))
-				.andExpect(jsonPath("$[*].estado", everyItem(is("DESCARTADA"))))
-				.andExpect(jsonPath("$[0].titulo").value("Descartada"));
+				.andExpect(jsonPath("$.contenido", hasSize(1)))
+				.andExpect(jsonPath("$.contenido[*].estado", everyItem(is("DESCARTADA"))))
+				.andExpect(jsonPath("$.contenido[0].titulo").value("Descartada"));
 	}
 
 	@Test
@@ -149,8 +149,8 @@ public class IncidenciaControllerTest {
 
 		mvc.perform(get("/api/incidencias").param("prioridad", "CRITICA"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$", hasSize(1)))
-				.andExpect(jsonPath("$[0].titulo").value("Grave"));
+				.andExpect(jsonPath("$.contenido", hasSize(1)))
+				.andExpect(jsonPath("$.contenido[0].titulo").value("Grave"));
 	}
 
 	@Test
@@ -160,8 +160,8 @@ public class IncidenciaControllerTest {
 
 		mvc.perform(get("/api/incidencias").param("equipoId", compresor.getId().toString()))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$", hasSize(1)))
-				.andExpect(jsonPath("$[0].titulo").value("Del compresor"));
+				.andExpect(jsonPath("$.contenido", hasSize(1)))
+				.andExpect(jsonPath("$.contenido[0].titulo").value("Del compresor"));
 	}
 
 	@Test
@@ -170,7 +170,7 @@ public class IncidenciaControllerTest {
 		incidencia(compresor, "Otra", Prioridad.CRITICA, MARTES);
 
 		mvc.perform(get("/api/incidencias"))
-				.andExpect(jsonPath("$", hasSize(2)));
+				.andExpect(jsonPath("$.contenido", hasSize(2)));
 	}
 
 	@Test
@@ -179,7 +179,7 @@ public class IncidenciaControllerTest {
 		OrdenTrabajo orden = ordenes.save(new OrdenTrabajo(fuga, responsable, tecnico, "Cambiar el sello", MARTES));
 
 		mvc.perform(get("/api/incidencias"))
-				.andExpect(jsonPath("$[0].ordenActivaId").value(orden.getId()));
+				.andExpect(jsonPath("$.contenido[0].ordenActivaId").value(orden.getId()));
 	}
 
 	@Test
@@ -190,7 +190,7 @@ public class IncidenciaControllerTest {
 		ordenes.save(cancelada);
 
 		mvc.perform(get("/api/incidencias"))
-				.andExpect(jsonPath("$[0].ordenActivaId").value(nullValue()));
+				.andExpect(jsonPath("$.contenido[0].ordenActivaId").value(nullValue()));
 	}
 
 	@Test
@@ -258,6 +258,97 @@ public class IncidenciaControllerTest {
 	}
 
 
-}
 
- 
+	// --- Paginación y ordenación ---
+
+	private void variasIncidencias(int cuantas) {
+		for (int i = 1; i <= cuantas; i++) {
+			incidencia(bomba, "Incidencia " + i, Prioridad.MEDIA, LUNES.plusSeconds(i * 60L));
+		}
+	}
+
+	@Test
+	void laRespuestaTrae5CamposDePaginacionConValoresPorDefecto() throws Exception {
+		variasIncidencias(3);
+
+		mvc.perform(get("/api/incidencias"))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.*", hasSize(5)))
+				.andExpect(jsonPath("$.pagina").value(0))
+				.andExpect(jsonPath("$.tamano").value(20))
+				.andExpect(jsonPath("$.totalElementos").value(3))
+				.andExpect(jsonPath("$.totalPaginas").value(1));
+	}
+
+	@Test
+	void devuelveLaPaginaPedidaConLasMasRecientesPrimero() throws Exception {
+		variasIncidencias(5);
+
+		mvc.perform(get("/api/incidencias").param("page", "1").param("size", "2"))
+				.andExpect(jsonPath("$.contenido[*].titulo", contains("Incidencia 3", "Incidencia 2")))
+				.andExpect(jsonPath("$.totalElementos").value(5))
+				.andExpect(jsonPath("$.totalPaginas").value(3));
+	}
+
+	@Test
+	void laPaginacionRespetaLosFiltros() throws Exception {
+		incidencia(bomba, "Una", Prioridad.ALTA, LUNES);
+		incidencia(bomba, "Dos", Prioridad.ALTA, MARTES);
+		incidencia(bomba, "Tres", Prioridad.ALTA, MIERCOLES);
+		incidencia(compresor, "Otra", Prioridad.ALTA, MIERCOLES);
+
+		mvc.perform(get("/api/incidencias").param("equipoId", bomba.getId().toString()).param("size", "2"))
+				.andExpect(jsonPath("$.contenido", hasSize(2)))
+				.andExpect(jsonPath("$.totalElementos").value(3));
+	}
+
+	@Test
+	void laOrdenActivaSoloSeCalculaParaLaPaginaPedida() throws Exception {
+		Incidencia vieja = incidencia(bomba, "Vieja", Prioridad.ALTA, LUNES);
+		Incidencia nueva = incidencia(bomba, "Nueva", Prioridad.ALTA, MIERCOLES);
+		ordenes.save(new OrdenTrabajo(vieja, responsable, tecnico, "Arreglar", MARTES));
+		OrdenTrabajo ordenNueva = ordenes.save(new OrdenTrabajo(nueva, responsable, tecnico, "Arreglar", MARTES));
+
+		mvc.perform(get("/api/incidencias").param("size", "1"))
+				.andExpect(jsonPath("$.contenido[0].titulo").value("Nueva"))
+				.andExpect(jsonPath("$.contenido[0].ordenActivaId").value(ordenNueva.getId()));
+	}
+
+	@Test
+	void ordenaPorTituloEnElSentidoIndicado() throws Exception {
+		incidencia(bomba, "B", Prioridad.MEDIA, LUNES);
+		incidencia(bomba, "C", Prioridad.MEDIA, MARTES);
+		incidencia(bomba, "A", Prioridad.MEDIA, MIERCOLES);
+
+		mvc.perform(get("/api/incidencias").param("sort", "titulo"))
+				.andExpect(jsonPath("$.contenido[*].titulo", contains("A", "B", "C")));
+		mvc.perform(get("/api/incidencias").param("sort", "titulo,desc"))
+				.andExpect(jsonPath("$.contenido[*].titulo", contains("C", "B", "A")));
+	}
+
+	@Test
+	void ordenaPorFechaDeAperturaYPorCodigoDeEquipo() throws Exception {
+		incidencia(compresor, "Reciente del compresor", Prioridad.MEDIA, MIERCOLES);
+		incidencia(bomba, "Antigua de la bomba", Prioridad.MEDIA, LUNES);
+
+		mvc.perform(get("/api/incidencias").param("sort", "fechaApertura,asc"))
+				.andExpect(jsonPath("$.contenido[0].titulo").value("Antigua de la bomba"));
+		mvc.perform(get("/api/incidencias").param("sort", "equipo,desc"))
+				.andExpect(jsonPath("$.contenido[0].titulo").value("Reciente del compresor"));
+	}
+
+	@Test
+	void unCampoDeOrdenNoPermitidoDevuelve400() throws Exception {
+		mvc.perform(get("/api/incidencias").param("sort", "descripcion"))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.codigo").value("VALIDACION"));
+	}
+
+	@Test
+	void unaPaginaNegativaOUnTamanoFueraDeRangoDevuelven400() throws Exception {
+		mvc.perform(get("/api/incidencias").param("page", "-1")).andExpect(status().isBadRequest());
+		mvc.perform(get("/api/incidencias").param("size", "0")).andExpect(status().isBadRequest());
+		mvc.perform(get("/api/incidencias").param("size", "101")).andExpect(status().isBadRequest());
+	}
+
+}

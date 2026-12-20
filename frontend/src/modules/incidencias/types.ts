@@ -1,3 +1,4 @@
+import type { Paginacion } from "@/lib/paginacion";
 export type PrioridadIncidencia = "BAJA" | "MEDIA" | "ALTA" | "CRITICA";
 export type EstadoIncidencia = "ABIERTA" | "EN_CURSO" | "CERRADA" | "DESCARTADA";
 export type EstadoOrden =
@@ -30,7 +31,7 @@ export type FiltrosIncidencias = {
   estado?: EstadoIncidencia;
   prioridad?: PrioridadIncidencia;
   equipoId?: number;
-};
+} & Paginacion;
 
 export type NuevaIncidencia = {
   equipoId: number;

@@ -98,7 +98,7 @@ function ultimosParametros() {
 describe("ListadoIncidencias", () => {
   beforeEach(() => {
     localStorage.clear();
-    incidencias = () => respuestaJson([FUGA, RUIDO]);
+    incidencias = () => respuestaJson(pagina([FUGA, RUIDO]));
     fetchMock.mockReset();
     fetchMock.mockImplementation(async (url: string) =>
       url.startsWith("/api/equipos") ? respuestaJson(pagina([BOMBA, PRENSA])) : incidencias(),
@@ -174,14 +174,14 @@ describe("ListadoIncidencias", () => {
   });
 
   it("avisa de que todavía no hay incidencias cuando no hay ninguna y no se ha filtrado", async () => {
-    incidencias = () => respuestaJson([]);
+    incidencias = () => respuestaJson(pagina([]));
     await pintar();
 
     expect(await screen.findByText("Todavía no hay incidencias.")).toBeTruthy();
   });
 
   it("avisa de que no hay incidencias con esos filtros cuando se ha filtrado", async () => {
-    incidencias = () => respuestaJson([]);
+    incidencias = () => respuestaJson(pagina([]));
     await pintar();
     await screen.findByText("Todavía no hay incidencias.");
 
@@ -207,5 +207,88 @@ describe("ListadoIncidencias", () => {
     const enlace = await screen.findByRole("link", { name: "Fuga en el sello" });
 
     expect(enlace.getAttribute("href")).toBe("/app/incidencias/5");
+  });
+  describe("paginación y orden", () => {
+    // Responde con la página que se pida, como si hubiera 45 incidencias en 3 páginas.
+    function conTresPaginas() {
+      fetchMock.mockImplementation(async (url: string) => {
+        if (url.startsWith("/api/equipos")) return respuestaJson(pagina([BOMBA, PRENSA]));
+        const numero = Number(new URL(url, "http://localhost").searchParams.get("page") ?? 0);
+        return respuestaJson(
+          pagina([FUGA, RUIDO], { pagina: numero, totalPaginas: 3, totalElementos: 45 }),
+        );
+      });
+    }
+
+    it("pide la primera página, las más recientes primero, y enseña el total", async () => {
+      conTresPaginas();
+      await pintar();
+
+      expect(await screen.findByText("Página 1 de 3 · 45 incidencias")).toBeTruthy();
+      expect(ultimosParametros().get("page")).toBe("0");
+      expect(ultimosParametros().get("sort")).toBe("fechaApertura,desc");
+    });
+
+    it("«Siguiente» pide la página siguiente y «Anterior» vuelve", async () => {
+      conTresPaginas();
+      await pintar();
+      await screen.findByText("Página 1 de 3 · 45 incidencias");
+      expect(screen.getByRole("button", { name: "Anterior" }).hasAttribute("disabled")).toBe(true);
+
+      fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+      expect(await screen.findByText("Página 2 de 3 · 45 incidencias")).toBeTruthy();
+      expect(ultimosParametros().get("page")).toBe("1");
+
+      fireEvent.click(screen.getByRole("button", { name: "Anterior" }));
+      expect(await screen.findByText("Página 1 de 3 · 45 incidencias")).toBeTruthy();
+    });
+
+    it("al cambiar un filtro vuelve a la primera página", async () => {
+      conTresPaginas();
+      await pintar();
+      await screen.findByText("Página 1 de 3 · 45 incidencias");
+      fireEvent.click(screen.getByRole("button", { name: "Siguiente" }));
+      await screen.findByText("Página 2 de 3 · 45 incidencias");
+
+      fireEvent.change(screen.getByRole("combobox", { name: "Estado" }), {
+        target: { value: "ABIERTA" },
+      });
+
+      await waitFor(() => expect(ultimosParametros().get("estado")).toBe("ABIERTA"));
+      expect(ultimosParametros().get("page")).toBe("0");
+    });
+
+    it("pulsar una cabecera ordena por esa columna y pulsarla otra vez invierte el sentido", async () => {
+      conTresPaginas();
+      await pintar();
+      await screen.findByText("Página 1 de 3 · 45 incidencias");
+
+      fireEvent.click(screen.getByRole("button", { name: "Título" }));
+      await waitFor(() => expect(ultimosParametros().get("sort")).toBe("titulo,asc"));
+
+      fireEvent.click(screen.getByRole("button", { name: "Título" }));
+      await waitFor(() => expect(ultimosParametros().get("sort")).toBe("titulo,desc"));
+    });
+
+    it("la cabecera de Apertura empieza en descendente y pulsarla la pasa a ascendente", async () => {
+      conTresPaginas();
+      await pintar();
+      await screen.findByText("Página 1 de 3 · 45 incidencias");
+      expect(screen.getByRole("columnheader", { name: "Apertura" }).getAttribute("aria-sort")).toBe(
+        "descending",
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "Apertura" }));
+
+      await waitFor(() => expect(ultimosParametros().get("sort")).toBe("fechaApertura,asc"));
+    });
+
+    it("la prioridad no se puede ordenar", async () => {
+      conTresPaginas();
+      await pintar();
+      await screen.findByText("Página 1 de 3 · 45 incidencias");
+
+      expect(screen.queryByRole("button", { name: "Prioridad" })).toBeNull();
+    });
   });
 });
