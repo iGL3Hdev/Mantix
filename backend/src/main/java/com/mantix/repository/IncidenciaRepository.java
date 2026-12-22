@@ -30,10 +30,27 @@ public interface IncidenciaRepository extends JpaRepository<Incidencia, Long> {
 			""")
 	Page<Incidencia> buscar(EstadoIncidencia estado, Prioridad prioridad, Long equipoId, Pageable paginacion);
 
+	// Equipos con más incidencias, sin contar las de un estado (las descartadas). El límite llega como
+	// Pageable de la primera página; el orden va en la propia consulta.
+	@Query("""
+			select new com.mantix.repository.RecuentoEquipo(e.id, e.codigo, e.nombre, count(i))
+			from Incidencia i join i.equipo e
+			where i.estado <> :excluida
+			group by e.id, e.codigo, e.nombre
+			order by count(i) desc, e.codigo
+			""")
+	List<RecuentoEquipo> equiposConMasIncidencias(EstadoIncidencia excluida, Pageable limite);
+
+		// Prioridad y fechas de las incidencias que están en un estado (CERRADA), para medir cuánto tardaron.
+	@Query("""
+			select new com.mantix.repository.IncidenciaCerrada(i.prioridad, i.fechaApertura, i.fechaCierre)
+			from Incidencia i
+			where i.estado = :estado
+			""")
+	List<IncidenciaCerrada> tiemposDeResolucion(EstadoIncidencia estado);
+
 	@Override
 	@EntityGraph(attributePaths = { "equipo", "reportadaPor" })
 	Optional<Incidencia> findById(Long id);
 
 }
-
-

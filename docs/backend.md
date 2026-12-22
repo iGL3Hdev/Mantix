@@ -461,6 +461,19 @@ Solo `resolver`, `rechazar` y `cancelar` llevan texto (obligatorio). Asignar, re
 
 Además de las reglas indicadas, cada acción comprueba RN-01: que la transición esté permitida desde el estado actual. Si no lo está, responde `409` con `codigo: "RN-01"`, o con la regla más concreta que se incumpla (p. ej. `RN-23` al tocar una orden cerrada).
 
+### Indicadores (fase 2)
+
+Solo lectura, sin cabecera `X-Usuario-Id`. Se calculan en cada petición a partir de los datos existentes.
+
+| Método | Ruta                                           | Parámetros                              | Respuesta                  |
+| ------ | ---------------------------------------------- | --------------------------------------- | -------------------------- |
+| GET    | `/api/indicadores/equipos-con-mas-incidencias` | `limite` (1 a 20, por defecto 5)        | `EquipoConIncidencias[]`   |
+| GET    | `/api/indicadores/tiempos-resolucion`          | —                                       | `TiemposResolucion`        |
+
+**`EquipoConIncidencias`**: `{ equipo, incidencias }`, con `equipo` como `ResumenEquipo` (`id`, `codigo`, `nombre`) e `incidencias` el número de incidencias del equipo. Cuenta todas menos las `DESCARTADA` (no son averías reales). Orden: más incidencias primero y, en empate, por `codigo`. Los equipos sin incidencias no aparecen. Un `limite` fuera de rango devuelve `400` `VALIDACION`.
+
+**`TiemposResolucion`**: `{ cerradas, mediaHoras, porPrioridad }`. Solo cuentan las incidencias `CERRADA`; el tiempo de una incidencia es `fechaCierre` − `fechaApertura`. `mediaHoras` es la media en horas con un decimal, o `null` si no hay ninguna cerrada. `porPrioridad` trae siempre las cuatro prioridades, en este orden: `CRITICA`, `ALTA`, `MEDIA`, `BAJA`, cada una como `{ prioridad, cerradas, mediaHoras }` (con `cerradas` a 0 y `mediaHoras` a `null` si no hay ninguna). Una incidencia reabierta deja de contar hasta que se vuelva a cerrar, porque la reapertura vacía `fechaCierre`.
+
 ### Límites de los campos
 
 | Campo                                             | Límite                          |

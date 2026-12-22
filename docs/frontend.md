@@ -63,6 +63,7 @@ modules/<nombre>/
 | `equipos`      | Listado con filtros, ficha con historial, alta, edición, baja y reactivación. `FormularioEquipo` sirve para crear y para editar (el código no se edita).                  |
 | `incidencias`  | Listado con filtros, ficha con órdenes e historial, alta, cambio de prioridad (`DialogoPrioridad`), descartar y reabrir. En la ficha también está «Crear orden».          |
 | `ordenes`      | Listado con filtros por estado y técnico, ficha con historial, alta (`DialogoOrden`) y las siete acciones de estado. `DialogoTecnico` sirve para asignar y reasignar.    |
+| `indicadores`  | Solo lectura: `EquiposConMasIncidencias` y `TiemposDeResolucion`, dos bloques independientes con sus cuatro estados (cargando, error, vacío y datos). Las horas se muestran con coma decimal. No se invalidan desde otras acciones: se piden cada vez que se abre la página. |
 | `historial`    | `ListaHistorial`, compartida por las tres fichas. Solo las entradas `CAMBIO_TECNICO` traducen el id del técnico a su nombre y piden la lista de usuarios.                |
 | `usuarios`     | Lista de usuarios (con caché de cinco minutos) y `useUsuarioActual`.                                                                                                    |
 | `ubicaciones`  | Lista de ubicaciones, para el formulario y el filtro del listado de equipos.                                                                                            |
@@ -109,6 +110,7 @@ Qué se refresca al escribir, porque una acción en una entidad mueve a las otra
 | `/app/incidencias/$incidenciaId`  | Ficha                             |
 | `/app/ordenes`                    | Listado                           |
 | `/app/ordenes/$ordenId`           | Ficha                             |
+| `/app/indicadores`                | Equipos con más incidencias y tiempos de resolución |
 
 Las rutas fijas (`nuevo`, `nueva`) ganan a las dinámicas (`$equipoId`, `$incidenciaId`). Una orden se crea desde la ficha de su incidencia, no desde una ruta propia.
 

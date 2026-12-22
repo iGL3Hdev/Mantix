@@ -14,6 +14,7 @@ import { Route as AppRouteImport } from './routes/app'
 import { Route as AppIndexRouteImport } from './routes/app/index'
 import { Route as AppEquiposIndexRouteImport } from './routes/app/equipos/index'
 import { Route as AppIncidenciasIndexRouteImport } from './routes/app/incidencias/index'
+import { Route as AppIndicadoresIndexRouteImport } from './routes/app/indicadores/index'
 import { Route as AppOrdenesIndexRouteImport } from './routes/app/ordenes/index'
 import { Route as AppEquiposEquipoIdIndexRouteImport } from './routes/app/equipos/$equipoId/index'
 import { Route as AppEquiposNuevoIndexRouteImport } from './routes/app/equipos/nuevo/index'
@@ -45,6 +46,11 @@ const AppEquiposIndexRoute = AppEquiposIndexRouteImport.update({
 const AppIncidenciasIndexRoute = AppIncidenciasIndexRouteImport.update({
   id: '/incidencias/',
   path: '/incidencias/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppIndicadoresIndexRoute = AppIndicadoresIndexRouteImport.update({
+  id: '/indicadores/',
+  path: '/indicadores/',
   getParentRoute: () => AppRoute,
 } as any)
 const AppOrdenesIndexRoute = AppOrdenesIndexRouteImport.update({
@@ -92,6 +98,7 @@ export interface FileRoutesByFullPath {
   '/app/': typeof AppIndexRoute
   '/app/equipos/': typeof AppEquiposIndexRoute
   '/app/incidencias/': typeof AppIncidenciasIndexRoute
+  '/app/indicadores/': typeof AppIndicadoresIndexRoute
   '/app/ordenes/': typeof AppOrdenesIndexRoute
   '/app/equipos/$equipoId/': typeof AppEquiposEquipoIdIndexRoute
   '/app/equipos/nuevo/': typeof AppEquiposNuevoIndexRoute
@@ -105,6 +112,7 @@ export interface FileRoutesByTo {
   '/app': typeof AppIndexRoute
   '/app/equipos': typeof AppEquiposIndexRoute
   '/app/incidencias': typeof AppIncidenciasIndexRoute
+  '/app/indicadores': typeof AppIndicadoresIndexRoute
   '/app/ordenes': typeof AppOrdenesIndexRoute
   '/app/equipos/$equipoId': typeof AppEquiposEquipoIdIndexRoute
   '/app/equipos/nuevo': typeof AppEquiposNuevoIndexRoute
@@ -120,6 +128,7 @@ export interface FileRoutesById {
   '/app/': typeof AppIndexRoute
   '/app/equipos/': typeof AppEquiposIndexRoute
   '/app/incidencias/': typeof AppIncidenciasIndexRoute
+  '/app/indicadores/': typeof AppIndicadoresIndexRoute
   '/app/ordenes/': typeof AppOrdenesIndexRoute
   '/app/equipos/$equipoId/': typeof AppEquiposEquipoIdIndexRoute
   '/app/equipos/nuevo/': typeof AppEquiposNuevoIndexRoute
@@ -136,6 +145,7 @@ export interface FileRouteTypes {
     | '/app/'
     | '/app/equipos/'
     | '/app/incidencias/'
+    | '/app/indicadores/'
     | '/app/ordenes/'
     | '/app/equipos/$equipoId/'
     | '/app/equipos/nuevo/'
@@ -149,6 +159,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/app/equipos'
     | '/app/incidencias'
+    | '/app/indicadores'
     | '/app/ordenes'
     | '/app/equipos/$equipoId'
     | '/app/equipos/nuevo'
@@ -163,6 +174,7 @@ export interface FileRouteTypes {
     | '/app/'
     | '/app/equipos/'
     | '/app/incidencias/'
+    | '/app/indicadores/'
     | '/app/ordenes/'
     | '/app/equipos/$equipoId/'
     | '/app/equipos/nuevo/'
@@ -212,6 +224,13 @@ declare module '@tanstack/react-router' {
       path: '/incidencias'
       fullPath: '/app/incidencias/'
       preLoaderRoute: typeof AppIncidenciasIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/app/indicadores/': {
+      id: '/app/indicadores/'
+      path: '/indicadores'
+      fullPath: '/app/indicadores/'
+      preLoaderRoute: typeof AppIndicadoresIndexRouteImport
       parentRoute: typeof AppRoute
     }
     '/app/ordenes/': {
@@ -270,6 +289,7 @@ interface AppRouteChildren {
   AppIndexRoute: typeof AppIndexRoute
   AppEquiposIndexRoute: typeof AppEquiposIndexRoute
   AppIncidenciasIndexRoute: typeof AppIncidenciasIndexRoute
+  AppIndicadoresIndexRoute: typeof AppIndicadoresIndexRoute
   AppOrdenesIndexRoute: typeof AppOrdenesIndexRoute
   AppEquiposEquipoIdIndexRoute: typeof AppEquiposEquipoIdIndexRoute
   AppEquiposNuevoIndexRoute: typeof AppEquiposNuevoIndexRoute
@@ -283,6 +303,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppIndexRoute: AppIndexRoute,
   AppEquiposIndexRoute: AppEquiposIndexRoute,
   AppIncidenciasIndexRoute: AppIncidenciasIndexRoute,
+  AppIndicadoresIndexRoute: AppIndicadoresIndexRoute,
   AppOrdenesIndexRoute: AppOrdenesIndexRoute,
   AppEquiposEquipoIdIndexRoute: AppEquiposEquipoIdIndexRoute,
   AppEquiposNuevoIndexRoute: AppEquiposNuevoIndexRoute,

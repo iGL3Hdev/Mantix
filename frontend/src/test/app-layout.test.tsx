@@ -48,4 +48,12 @@ describe("Layout de la aplicación", () => {
       screen.getByRole("link", { name: "Mantix, inicio de la aplicación" }).getAttribute("href"),
     ).toBe("/app");
   });
+
+  it("enlaza también a los indicadores", async () => {
+    await pintarEn("/app/equipos");
+
+    expect(screen.getByRole("link", { name: "Indicadores" }).getAttribute("href")).toBe(
+      "/app/indicadores",
+    );
+  });
 });
