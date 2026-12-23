@@ -1,25 +1,35 @@
 package com.mantix.web;
 
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.TypeMismatchException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
-import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import com.mantix.service.ErrorDeDominio;
 import com.mantix.service.PermisoDenegadoException;
 import com.mantix.service.RecursoNoEncontradoException;
 import com.mantix.service.ReglaNegocioException;
 import com.mantix.service.UsuarioNoIdentificadoException;
+
+import tools.jackson.databind.exc.MismatchedInputException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
@@ -58,16 +68,35 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 	}
 
 	// Los errores que Spring ya sabe resolver (ruta inexistente, método no permitido, JSON mal formado…)
-	// pasan por aquí: se les añade el campo "codigo" para que todos los errores tengan el mismo formato.
+	// pasan por aquí: se les añade el campo "codigo" para que todos los errores tengan el mismo formato y,
+	// en los que traen un texto técnico en inglés, se cambia por uno propio.
 	@Override
 	protected ResponseEntity<Object> handleExceptionInternal(Exception ex, Object body, HttpHeaders headers,
 			HttpStatusCode statusCode, WebRequest request) {
 		ResponseEntity<Object> respuesta = super.handleExceptionInternal(ex, body, headers, statusCode, request);
-		if (respuesta != null && respuesta.getBody() instanceof ProblemDetail problema
-				&& (problema.getProperties() == null || !problema.getProperties().containsKey("codigo"))) {
-			problema.setProperty("codigo", codigoDe(statusCode));
+		if (respuesta != null && respuesta.getBody() instanceof ProblemDetail problema) {
+			String texto = textoPropio(ex);
+			if (texto != null) {
+				problema.setDetail(texto);
+			}
+			if (problema.getProperties() == null || !problema.getProperties().containsKey("codigo")) {
+				problema.setProperty("codigo", codigoDe(statusCode));
+			}
 		}
 		return respuesta;
+	}
+
+	private static String textoPropio(Exception ex) {
+		if (ex instanceof NoResourceFoundException) {
+			return "La ruta no existe.";
+		}
+		if (ex instanceof HttpRequestMethodNotSupportedException) {
+			return "Método no permitido en esta ruta.";
+		}
+		if (ex instanceof HttpMediaTypeNotSupportedException) {
+			return "El cuerpo debe enviarse como application/json.";
+		}
+		return null;
 	}
 
 	// Un cuerpo que incumple las anotaciones de validación (@NotBlank, @Size…): 400 con la lista de campos erróneos.
@@ -76,12 +105,59 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 			HttpHeaders headers, HttpStatusCode statusCode, WebRequest request) {
 		List<ErrorDeCampo> errores = ex.getBindingResult().getFieldErrors().stream()
 				.map(e -> new ErrorDeCampo(e.getField(), e.getDefaultMessage())).toList();
+		return handleExceptionInternal(ex, validacion(errores), headers, statusCode, request);
+	}
+
+	// Un parámetro de ruta, de consulta o una cabecera con un tipo que no se puede convertir (un id que no
+	// es número, un enum con un valor desconocido…): 400 con el nombre del parámetro y el motivo.
+	@Override
+	protected ResponseEntity<Object> handleTypeMismatch(TypeMismatchException ex, HttpHeaders headers,
+			HttpStatusCode statusCode, WebRequest request) {
+		String campo = ex instanceof MethodArgumentTypeMismatchException m ? m.getName() : ex.getPropertyName();
+		List<ErrorDeCampo> errores = List.of(new ErrorDeCampo(campo, motivoDeTipo(ex.getRequiredType())));
+		return handleExceptionInternal(ex, validacion(errores), headers, statusCode, request);
+	}
+
+	private static ProblemDetail validacion(List<ErrorDeCampo> errores) {
 		ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
 				"Hay datos que no son válidos.");
 		problema.setTitle("Datos no válidos");
 		problema.setProperty("codigo", "VALIDACION");
 		problema.setProperty("errores", errores);
+		return problema;
+	}
+
+	// Un cuerpo que no se puede leer. Si el fallo es un campo con un tipo o un valor erróneo, se dice cuál;
+	// si el JSON está roto o vacío, solo se avisa de que no es válido.
+	@Override
+	protected ResponseEntity<Object> handleHttpMessageNotReadable(HttpMessageNotReadableException ex,
+			HttpHeaders headers, HttpStatusCode statusCode, WebRequest request) {
+		if (ex.getCause() instanceof MismatchedInputException m && !m.getPath().isEmpty()) {
+			String campo = m.getPath().getLast().getPropertyName();
+			if (campo != null) {
+				List<ErrorDeCampo> errores = List.of(new ErrorDeCampo(campo, motivoDeTipo(m.getTargetType())));
+				return handleExceptionInternal(ex, validacion(errores), headers, statusCode, request);
+			}
+		}
+		ProblemDetail problema = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
+				"El cuerpo de la petición no es un JSON válido.");
+		problema.setTitle("Datos no válidos");
+		problema.setProperty("codigo", "VALIDACION");
 		return handleExceptionInternal(ex, problema, headers, statusCode, request);
+	}
+
+	private static String motivoDeTipo(Class<?> tipo) {
+		if (tipo == null) {
+			return "Valor no válido.";
+		}
+		if (tipo.isEnum()) {
+			String valores = Arrays.stream(tipo.getEnumConstants()).map(Object::toString)
+					.collect(Collectors.joining(", "));
+			return "Valor no válido. Valores admitidos: " + valores + ".";
+		}
+		boolean esNumero = Number.class.isAssignableFrom(tipo)
+				|| (tipo.isPrimitive() && tipo != boolean.class && tipo != char.class);
+		return esNumero ? "Debe ser un número." : "Valor no válido.";
 	}
 
 	private record ErrorDeCampo(String campo, String mensaje) {
@@ -100,6 +176,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 		case 400 -> "VALIDACION";
 		case 404 -> "NO_ENCONTRADO";
 		case 405 -> "METODO_NO_PERMITIDO";
+		case 415 -> "TIPO_NO_SOPORTADO";
 		default -> "ERROR_PETICION";
 		};
 	}

@@ -219,9 +219,9 @@ Se detalla al cerrar la fase 1.
 - [ ] Spring Security: autenticación y permisos por perfil (técnico, responsable).
 - [ ] Login real en el frontend y rutas protegidas.
 - [x] Paginación y ordenación en listados (API y tablas): equipos, incidencias y órdenes.
-- [ ] Validación y respuestas de error homogéneas ante datos erróneos.
+- [x] Validación y respuestas de error homogéneas ante datos erróneos. Hecho: parámetros, rutas y cabeceras de tipo erróneo, cuerpos ilegibles o con un campo erróneo, y los 404, 405 y 415 de Spring devuelven mensajes en español, sin detalles internos y, cuando se sabe, el campo en `errores` (especificado en `docs/backend.md`).
 - [x] Indicadores: tiempos de resolución y equipos con más incidencias (especificados en `docs/backend.md`). Hecho: `IndicadorController` con `GET /api/indicadores/equipos-con-mas-incidencias` y `GET /api/indicadores/tiempos-resolucion`, y la página `/app/indicadores`.
-- [ ] Ampliar la cobertura de tests.
+- [x] Ampliar la cobertura de tests. Decisión del 2026-12-23: no se hace como bloque aparte; cada punto que queda de la fase 2 lleva solo los tests que necesita.
 
 **Se cierra cuando:** la API es robusta ante datos erróneos y hay control de acceso.
 
@@ -313,4 +313,5 @@ Cada una se elige por separado y solo si aporta algo nuevo que aprender.
 | 2026-12-20 | F2   | Paginación y ordenación de equipos. Backend: `Pagina` (`contenido`, `pagina`, `tamano`, `totalElementos`, `totalPaginas`), `Paginacion` (page, size 1-100, sort con campos permitidos, 400 si no valen) y `GET /api/equipos` paginado: 401 tests. Frontend: tipo `Pagina<T>`, `Paginador` y `CabeceraOrdenable` reutilizables, `useTodosLosEquipos` para los desplegables: 301 tests | |
 | 2026-12-20 | F2   | Paginación y ordenación de incidencias y órdenes con el mismo patrón. Incidencias: orden por defecto `fechaApertura` descendente, sin ordenar por prioridad (texto). Órdenes: `left join` con el técnico para que ordenar por técnico no esconda las órdenes sin asignar. Backend 416 tests, frontend 315 | |
 | 2026-12-22 | F2   | Indicadores, escritos por Carlos con los tests primero. Backend: `IndicadorController` (equipos con más incidencias, sin contar las descartadas; tiempos de resolución con media por prioridad calculada en Java), 13 tests. Frontend: módulo `indicadores` (tipos, api, hooks), componentes `EquiposConMasIncidencias` y `TiemposDeResolucion`, ruta `/app/indicadores` y entrada «Indicadores» en el menú. 339 tests | |
+| 2026-12-23 | F2   | Errores homogéneos, escritos por Carlos con los tests primero. `GlobalExceptionHandler` traduce los fallos de Spring: tipo erróneo en parámetro, ruta o cabecera (`handleTypeMismatch`, con `errores`), cuerpo ilegible o con un campo erróneo (`handleHttpMessageNotReadable`, con la excepción de Jackson 3) y textos propios para 404, 405 y 415 (nuevo código `TIPO_NO_SOPORTADO`). Aprendido: el editor de Java compila a su aire y deja clases a medias; ante muchos errores a la vez, `clean`. Backend 443 tests | |
 | 2026-10-18 | 1    | Se quita la etiqueta `v0.1-landing` de los criterios de cierre. Paso cerrado | `40276b1` |

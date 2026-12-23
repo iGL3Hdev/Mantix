@@ -338,8 +338,23 @@ Todos los errores siguen el formato `ProblemDetail` (RFC 9457) de Spring, con `C
 | 401    | `USUARIO_NO_IDENTIFICADO` | Falta `X-Usuario-Id` o no corresponde a ningún usuario                                       |
 | 403    | `RN-04` a `RN-07`         | Usuario inactivo, perfil sin permiso o técnico que no es el asignado                         |
 | 404    | `NO_ENCONTRADO`           | El recurso de la ruta, o un id del cuerpo (`equipoId`, `tecnicoId`…), no existe              |
+| 405    | `METODO_NO_PERMITIDO`     | El método HTTP no existe para esa ruta (por ejemplo, `DELETE` sobre el historial)            |
 | 409    | `RN-01`, `RN-09`…         | La acción no está permitida en el estado actual o incumple otra regla de negocio             |
+| 415    | `TIPO_NO_SOPORTADO`       | El cuerpo no se envía como `application/json`                                                |
 | 500    | `ERROR_INTERNO`           | Error no previsto; el detalle va al log, nunca a la respuesta                                |
+
+#### Errores de petición (fase 2)
+
+Todos los mensajes de error van en español y sin detalles internos del framework (nada de «Failed to convert…» ni «No static resource…»):
+
+| Situación                                                                     | Respuesta                                                                                          |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Parámetro de ruta, de consulta o cabecera con un tipo erróneo (`/api/equipos/abc`, `?page=abc`, `X-Usuario-Id: abc`) | `400` `VALIDACION`, `detail` «Hay datos que no son válidos.» y `errores` con una entrada: el nombre del parámetro y «Debe ser un número.» (o «Valor no válido. Valores admitidos: …» si es un enum, o «Valor no válido.» en otro caso) |
+| Cuerpo que no es JSON o está vacío                                            | `400` `VALIDACION`, `detail` «El cuerpo de la petición no es un JSON válido.», sin `errores`       |
+| Cuerpo con un campo de tipo o valor erróneo (`"ubicacionId": "abc"`, `"prioridad": "URGENTE"`) | `400` `VALIDACION`, `detail` «Hay datos que no son válidos.» y `errores` con el campo y el motivo, como en la validación del cuerpo |
+| Ruta que no existe                                                            | `404` `NO_ENCONTRADO`, `detail` «La ruta no existe.»                                              |
+| Método no permitido                                                           | `405` `METODO_NO_PERMITIDO`, `detail` «Método no permitido en esta ruta.»                         |
+| Cuerpo con otro tipo de contenido                                             | `415` `TIPO_NO_SOPORTADO`, `detail` «El cuerpo debe enviarse como application/json.»              |
 
 ### Objetos de respuesta
 
