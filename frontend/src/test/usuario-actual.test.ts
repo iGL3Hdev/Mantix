@@ -3,41 +3,26 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getUsuarioId, setUsuarioId, subscribe, useUsuarioId } from "@/lib/usuario-actual";
 
-const CLAVE = "mantix.usuarioId";
-
 describe("usuario actual", () => {
   beforeEach(() => {
     localStorage.clear();
+    setUsuarioId(null);
   });
 
-  it("no hay usuario hasta que se elige uno", () => {
+  it("no hay usuario hasta que se inicia sesión", () => {
     expect(getUsuarioId()).toBeNull();
   });
 
-  it("recuerda el usuario elegido", () => {
+  it("recuerda el usuario de la sesión", () => {
     setUsuarioId(2);
 
     expect(getUsuarioId()).toBe(2);
   });
 
-  it("lo guarda en el navegador para que sobreviva a una recarga", () => {
+  it("no lo guarda en el navegador: la sesión vive en la cookie del servidor", () => {
     setUsuarioId(2);
 
-    expect(localStorage.getItem(CLAVE)).toBe("2");
-  });
-
-  it("lee el usuario que ya estaba guardado", () => {
-    localStorage.setItem(CLAVE, "3");
-
-    expect(getUsuarioId()).toBe(3);
-  });
-
-  it("ignora un valor guardado que no es un identificador válido", () => {
-    for (const valor of ["abc", "", "0", "-4", "1.5"]) {
-      localStorage.setItem(CLAVE, valor);
-
-      expect(getUsuarioId()).toBeNull();
-    }
+    expect(localStorage.length).toBe(0);
   });
 
   it("se puede dejar sin usuario", () => {
@@ -46,7 +31,6 @@ describe("usuario actual", () => {
     setUsuarioId(null);
 
     expect(getUsuarioId()).toBeNull();
-    expect(localStorage.getItem(CLAVE)).toBeNull();
   });
 
   it("avisa a quien está suscrito cada vez que cambia, y deja de avisar al darse de baja", () => {

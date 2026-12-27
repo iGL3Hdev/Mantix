@@ -275,7 +275,11 @@ describe("DetalleEquipo", () => {
     });
 
     it("si no hay usuario elegido, pide que se elija uno", async () => {
-      rechazo = { estado: 401, codigo: "USUARIO_NO_IDENTIFICADO", detail: "Falta X-Usuario-Id." };
+      rechazo = {
+        estado: 401,
+        codigo: "USUARIO_NO_IDENTIFICADO",
+        detail: "No hay sesión iniciada.",
+      };
       pintar(7);
       fireEvent.click(await screen.findByRole("button", { name: "Dar de baja" }));
       const dialogo = await screen.findByRole("dialog", { name: "Dar de baja el equipo" });
@@ -285,7 +289,9 @@ describe("DetalleEquipo", () => {
 
       fireEvent.click(within(dialogo).getByRole("button", { name: "Confirmar baja" }));
 
-      expect((await within(dialogo).findByRole("alert")).textContent).toContain("Elige un usuario");
+      expect((await within(dialogo).findByRole("alert")).textContent).toContain(
+        "sesión ha caducado",
+      );
     });
   });
 

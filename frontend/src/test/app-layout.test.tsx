@@ -1,7 +1,9 @@
 import { QueryClient } from "@tanstack/react-query";
 import { RouterProvider, createMemoryHistory, createRouter } from "@tanstack/react-router";
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it } from "vitest";
+
+import { setUsuarioId } from "@/lib/usuario-actual";
 
 import { routeTree } from "@/routeTree.gen";
 
@@ -13,9 +15,14 @@ async function pintarEn(ruta: string) {
   });
   await router.load();
   render(<RouterProvider router={router} />);
+  return router;
 }
 
 describe("Layout de la aplicación", () => {
+  beforeEach(() => {
+    setUsuarioId(null);
+  });
+
   it("enlaza a las tres secciones de la aplicación", async () => {
     await pintarEn("/app/equipos");
 
@@ -55,5 +62,27 @@ describe("Layout de la aplicación", () => {
     expect(screen.getByRole("link", { name: "Indicadores" }).getAttribute("href")).toBe(
       "/app/indicadores",
     );
+  });
+
+  it("ofrece cerrar sesión", async () => {
+    await pintarEn("/app/equipos");
+
+    expect(screen.getByRole("button", { name: "Cerrar sesión" })).toBeTruthy();
+  });
+
+  it("lleva a /login cuando se pierde la sesión estando dentro", async () => {
+    setUsuarioId(2);
+    const router = await pintarEn("/app/equipos");
+
+    act(() => setUsuarioId(null));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
+    expect(await screen.findByRole("heading", { name: "Iniciar sesión" })).toBeTruthy();
+  });
+
+  it("no redirige si nunca hubo sesión (la guarda es la que decide)", async () => {
+    const router = await pintarEn("/app/equipos");
+
+    expect(router.state.location.pathname).toBe("/app/equipos");
   });
 });

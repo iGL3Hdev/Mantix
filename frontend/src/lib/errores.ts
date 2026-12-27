@@ -4,7 +4,7 @@ import { ApiError } from "@/lib/api-client";
 export function mensajeDeError(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.codigo === "USUARIO_NO_IDENTIFICADO") {
-      return "Elige un usuario en la cabecera antes de hacer cambios.";
+      return "Tu sesión ha caducado. Vuelve a iniciar sesión.";
     }
     return error.message;
   }

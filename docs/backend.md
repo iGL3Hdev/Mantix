@@ -31,7 +31,7 @@ Todas las tablas tienen `id BIGINT` autoincremental como clave primaria.
 | `perfil` | `VARCHAR(20)`  | obligatorio: `TECNICO`, `RESPONSABLE` |
 | `activo` | `BOOLEAN`      | obligatorio, por defecto `true`  |
 
-Sin contraseña en el MVP: el usuario se elige con un selector simulado. El login real llega en la fase 2.
+Contraseña (fase 2): `password_hash`, cifrada con BCrypt, que admite `NULL` (un usuario sin hash no puede iniciar sesión). El login se describe en «Autenticación (fase 2)».
 
 ### Ubicación (`ubicacion`)
 
@@ -296,7 +296,7 @@ Al resolver, el texto de la resolución se copia en el comentario de la fila. Si
 ### Convenciones
 
 - Prefijo `/api`. Peticiones y respuestas en JSON, con los campos en `camelCase`.
-- **Usuario:** las peticiones que modifican datos (`POST`, `PUT`) llevan la cabecera `X-Usuario-Id: <id>`, que el frontend toma del selector simulado. Las lecturas no la necesitan. En la fase 2, Spring Security sustituirá la cabecera sin cambiar los endpoints ni los cuerpos.
+- **Usuario:** el que ha iniciado sesión (cookie de sesión). Todo `/api` salvo `POST /api/auth/login` exige sesión, y las escrituras llevan además el token CSRF (ver «Autenticación (fase 2)»). La cabecera `X-Usuario-Id` del MVP ya no existe.
 - **Cambios de estado:** un endpoint `POST` por acción (`/api/ordenes/{id}/validar`), con los mismos nombres que las acciones del apartado 2. Nunca se cambia el estado con `PUT`.
 - **Fechas y horas:** ISO-8601 en UTC (`2026-10-18T09:30:00Z`). Fechas sin hora: `2026-10-18`.
 - **Respuestas:** un alta devuelve `201 Created` con la cabecera `Location` y la entidad creada. Una acción o una edición devuelve `200 OK` con la entidad actualizada.
@@ -335,7 +335,7 @@ Todos los errores siguen el formato `ProblemDetail` (RFC 9457) de Spring, con `C
 | Estado | `codigo`                  | Cuándo                                                                                       |
 | ------ | ------------------------- | -------------------------------------------------------------------------------------------- |
 | 400    | `VALIDACION`              | Cuerpo mal formado, campo obligatorio vacío, longitud o enum no válidos (incluye los motivos obligatorios) |
-| 401    | `USUARIO_NO_IDENTIFICADO` | Falta `X-Usuario-Id` o no corresponde a ningún usuario                                       |
+| 401    | `USUARIO_NO_IDENTIFICADO` | Sin sesión iniciada, sesión caducada o credenciales erróneas en el login                     |
 | 403    | `RN-04` a `RN-07`         | Usuario inactivo, perfil sin permiso o técnico que no es el asignado                         |
 | 404    | `NO_ENCONTRADO`           | El recurso de la ruta, o un id del cuerpo (`equipoId`, `tecnicoId`…), no existe              |
 | 405    | `METODO_NO_PERMITIDO`     | El método HTTP no existe para esa ruta (por ejemplo, `DELETE` sobre el historial)            |
@@ -484,12 +484,13 @@ Decisiones (2026-12-27): **sesión con cookie** (`HttpOnly`), no JWT; **todo `/a
 - `POST /api/auth/login` con `{ email, password }` → `200` con el usuario (`id`, `nombre`, `email`, `perfil`) y cookie de sesión. Credenciales erróneas o usuario inactivo → `401`.
 - `POST /api/auth/logout` → `204`, invalida la sesión.
 - `GET /api/auth/me` → el usuario de la sesión, o `401`.
-- Sin sesión, cualquier otra ruta de `/api` → `401` con el cuerpo vacío (lo devuelve el filtro de seguridad, antes de llegar a ningún controlador). El usuario que actúa sale de la sesión (`@AuthenticationPrincipal`); el backend **ya no lee** la cabecera `X-Usuario-Id`. Las secciones de la API que aún la mencionan se actualizan al terminar el login del frontend.
+- Sin sesión, cualquier otra ruta de `/api` → `401` con el cuerpo vacío (lo devuelve el filtro de seguridad, antes de llegar a ningún controlador). El usuario que actúa sale de la sesión (`@AuthenticationPrincipal`); el backend **ya no lee** la cabecera `X-Usuario-Id`.
+- **CSRF:** el servidor entrega el token en la cookie `XSRF-TOKEN` (legible por JavaScript) y toda escritura (`POST`, `PUT`) debe devolverlo en la cabecera `X-XSRF-TOKEN`; sin él, `403`. `POST /api/auth/login` queda fuera de esta comprobación porque aún no hay sesión ni cookie. El frontend lo hace en `apiFetch`.
 - Las reglas RN-04 a RN-07 no cambian: siguen en `AutorizacionService`.
 
 ### Indicadores (fase 2)
 
-Solo lectura, sin cabecera `X-Usuario-Id`. Se calculan en cada petición a partir de los datos existentes.
+Solo lectura. Se calculan en cada petición a partir de los datos existentes.
 
 | Método | Ruta                                           | Parámetros                              | Respuesta                  |
 | ------ | ---------------------------------------------- | --------------------------------------- | -------------------------- |
@@ -563,7 +564,7 @@ Se marcan en el paso 5, al revisar la fase.
 
 ### Transversales
 
-- [x] **CA-29** · Una petición de escritura sin `X-Usuario-Id`, o con un id que no existe, devuelve `401`. _(IT)_
+- [x] **CA-29** · Una petición a `/api` sin sesión iniciada devuelve `401`, y una escritura con sesión pero sin token CSRF devuelve `403`. _(IT)_
 - [x] **CA-30** · Un usuario inactivo que intenta escribir recibe `403` `RN-04`. _(RN-04 · IT)_
 - [x] **CA-31** · Todos los errores se devuelven como `application/problem+json` con `codigo`. Los de validación añaden `errores` con el campo afectado. _(IT)_
 - [x] **CA-32** · Una acción rechazada no deja cambios en ninguna tabla, tampoco en el historial. _(RN-02 · IT)_
@@ -573,7 +574,7 @@ Se marcan en el paso 5, al revisar la fase.
 ### Flujo completo
 
 - [x] **CA-35** · Desde el navegador se puede recorrer el ciclo entero: alta de un equipo, incidencia `CRITICA` (el equipo pasa a `AVERIADO`), orden, asignación, inicio, resolución, rechazo, nueva resolución y validación. Al final, el detalle de la incidencia muestra el historial completo y el equipo vuelve a `OPERATIVO`. _(Manual)_
-- [x] **CA-36** · El selector de usuario cambia quién hace las acciones, y la interfaz solo ofrece las acciones que el perfil y el estado permiten. _(Manual)_
+- [x] **CA-36** · Quien ha iniciado sesión es quien hace las acciones, y la interfaz solo ofrece las que su perfil y el estado permiten. _(Manual)_
 - [x] **CA-37** · Desde un clon limpio, `docker compose up` deja la aplicación usable. _(Manual)_
 
 Todas las reglas `RN-xx` aparecen en al menos un criterio. Además, cada regla tiene al menos un test en el paso 3: de servicio las de transiciones y permisos, y de integración de la API las que dependen de la capa web (RN-03, RN-08, RN-21 y RN-22).

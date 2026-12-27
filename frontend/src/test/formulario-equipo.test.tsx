@@ -164,14 +164,14 @@ describe("FormularioEquipo", () => {
   it("avisa de cualquier otro error de la API", async () => {
     rechazo = {
       estado: 401,
-      cuerpo: { codigo: "USUARIO_NO_IDENTIFICADO", detail: "Falta X-Usuario-Id." },
+      cuerpo: { codigo: "USUARIO_NO_IDENTIFICADO", detail: "No hay sesión iniciada." },
     };
     await pintar();
     rellenarLoMinimo();
 
     enviar();
 
-    expect((await screen.findByRole("alert")).textContent).toContain("Elige un usuario");
+    expect((await screen.findByRole("alert")).textContent).toContain("sesión ha caducado");
     expect(onGuardado).not.toHaveBeenCalled();
   });
 

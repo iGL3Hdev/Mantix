@@ -1,7 +1,7 @@
-import { getUsuarioId } from "@/lib/usuario-actual";
+import { setUsuarioId } from "@/lib/usuario-actual";
 
-// Cliente común de la API: añade la base /api, convierte el cuerpo a JSON, envía el usuario
-// actual en X-Usuario-Id y traduce los errores a ApiError.
+// Cliente común de la API: añade la base /api, convierte el cuerpo a JSON, envía la cookie de
+// sesión, devuelve el token CSRF en las escrituras y traduce los errores a ApiError.
 const BASE = "/api";
 const SIN_CONEXION = "No se ha podido conectar con el servidor.";
 
@@ -29,6 +29,16 @@ type Opciones = {
   params?: Parametros;
 };
 
+// El backend entrega el token CSRF en la cookie XSRF-TOKEN; en toda escritura hay que devolverlo
+// en la cabecera X-XSRF-TOKEN.
+function tokenCsrf(): string | null {
+  for (const parte of document.cookie.split("; ")) {
+    const [nombre, ...valor] = parte.split("=");
+    if (nombre === "XSRF-TOKEN") return decodeURIComponent(valor.join("="));
+  }
+  return null;
+}
+
 function aQuery(params: Parametros | undefined): string {
   const query = new URLSearchParams();
   for (const [clave, valor] of Object.entries(params ?? {})) {
@@ -44,12 +54,12 @@ export async function apiFetch<T>(ruta: string, opciones: Opciones = {}): Promis
   const { metodo = "GET", cuerpo, params } = opciones;
 
   const cabeceras: Record<string, string> = { Accept: "application/json" };
-  const usuarioId = getUsuarioId();
-  if (usuarioId !== null) {
-    cabeceras["X-Usuario-Id"] = String(usuarioId);
+  if (metodo !== "GET") {
+    const token = tokenCsrf();
+    if (token !== null) cabeceras["X-XSRF-TOKEN"] = token;
   }
 
-  const peticion: RequestInit = { method: metodo, headers: cabeceras };
+  const peticion: RequestInit = { method: metodo, headers: cabeceras, credentials: "same-origin" };
   if (cuerpo !== undefined) {
     cabeceras["Content-Type"] = "application/json";
     peticion.body = JSON.stringify(cuerpo);
@@ -63,9 +73,16 @@ export async function apiFetch<T>(ruta: string, opciones: Opciones = {}): Promis
   }
 
   if (respuesta.ok) {
+    if (respuesta.status === 204) return undefined as T;
     return (await respuesta.json()) as T;
   }
-  throw await aApiError(respuesta);
+  const error = await aApiError(respuesta);
+  // Una ruta protegida que responde 401: la sesión ha caducado. (El 401 del login son
+  // credenciales erróneas y no cambia nada.)
+  if (error.estado === 401 && !ruta.startsWith("/auth/")) {
+    setUsuarioId(null);
+  }
+  throw error;
 }
 
 type Problema = { codigo?: unknown; detail?: unknown; errores?: ErrorDeCampo[] };
@@ -82,6 +99,10 @@ async function aApiError(respuesta: Response): Promise<ApiError> {
     }
   } catch {
     // El cuerpo no era JSON.
+  }
+  // El filtro de seguridad responde 401 sin cuerpo cuando no hay sesión.
+  if (respuesta.status === 401) {
+    return new ApiError(401, "USUARIO_NO_IDENTIFICADO", "No hay sesión iniciada.");
   }
   return new ApiError(respuesta.status, "ERROR_DE_RED", SIN_CONEXION);
 }

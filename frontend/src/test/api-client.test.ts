@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ApiError, apiFetch } from "@/lib/api-client";
-import { setUsuarioId } from "@/lib/usuario-actual";
+import { getUsuarioId, setUsuarioId } from "@/lib/usuario-actual";
 
 const fetchMock = vi.fn();
 
@@ -82,25 +82,97 @@ describe("apiFetch", () => {
       expect(cabeceras["Content-Type"]).toBe("application/json");
     });
 
-    it("envía la cabecera X-Usuario-Id con el usuario actual", async () => {
+    it("ya no envía la cabecera X-Usuario-Id: el usuario va en la cookie de sesión", async () => {
       setUsuarioId(2);
       responder(200, []);
 
       await apiFetch("/equipos");
 
-      expect(ultimaPeticion().cabeceras["X-Usuario-Id"]).toBe("2");
+      expect(ultimaPeticion().cabeceras["X-Usuario-Id"]).toBeUndefined();
+      expect(ultimaPeticion().init.credentials).toBe("same-origin");
+    });
+  });
+
+  describe("protección CSRF", () => {
+    afterEach(() => {
+      document.cookie = "XSRF-TOKEN=; max-age=0";
     });
 
-    it("no envía la cabecera X-Usuario-Id si no hay usuario elegido", async () => {
+    it("en una escritura devuelve el token de la cookie XSRF-TOKEN en la cabecera X-XSRF-TOKEN", async () => {
+      document.cookie = "XSRF-TOKEN=abc-123";
+      responder(201, { id: 9 });
+
+      await apiFetch("/equipos", { metodo: "POST", cuerpo: {} });
+
+      expect(ultimaPeticion().cabeceras["X-XSRF-TOKEN"]).toBe("abc-123");
+    });
+
+    it("decodifica el valor de la cookie", async () => {
+      document.cookie = "XSRF-TOKEN=a%2Fb%3D";
+      responder(200, {});
+
+      await apiFetch("/equipos/1", { metodo: "PUT", cuerpo: {} });
+
+      expect(ultimaPeticion().cabeceras["X-XSRF-TOKEN"]).toBe("a/b=");
+    });
+
+    it("en una lectura no envía el token", async () => {
+      document.cookie = "XSRF-TOKEN=abc-123";
       responder(200, []);
 
       await apiFetch("/equipos");
 
-      expect(ultimaPeticion().cabeceras["X-Usuario-Id"]).toBeUndefined();
+      expect(ultimaPeticion().cabeceras["X-XSRF-TOKEN"]).toBeUndefined();
+    });
+
+    it("si no hay cookie, no envía la cabecera", async () => {
+      responder(200, {});
+
+      await apiFetch("/auth/login", { metodo: "POST", cuerpo: {} });
+
+      expect(ultimaPeticion().cabeceras["X-XSRF-TOKEN"]).toBeUndefined();
     });
   });
 
   describe("errores", () => {
+    it("un 401 sin cuerpo (lo que devuelve el filtro de seguridad) es un USUARIO_NO_IDENTIFICADO", async () => {
+      fetchMock.mockResolvedValueOnce(new Response(null, { status: 401 }));
+
+      await expect(apiFetch("/equipos")).rejects.toMatchObject({
+        estado: 401,
+        codigo: "USUARIO_NO_IDENTIFICADO",
+      });
+    });
+
+    it("una respuesta 204 devuelve undefined", async () => {
+      fetchMock.mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+      await expect(apiFetch("/auth/logout", { metodo: "POST" })).resolves.toBeUndefined();
+    });
+
+    it("un 401 de la API deja la aplicación sin usuario (la sesión ha caducado)", async () => {
+      setUsuarioId(2);
+      responder(401, { codigo: "USUARIO_NO_IDENTIFICADO", detail: "No hay sesión iniciada." });
+
+      await expect(apiFetch("/equipos")).rejects.toMatchObject({ estado: 401 });
+
+      expect(getUsuarioId()).toBeNull();
+    });
+
+    it("un 401 del login (credenciales erróneas) no toca el usuario actual", async () => {
+      setUsuarioId(2);
+      responder(401, {
+        codigo: "USUARIO_NO_IDENTIFICADO",
+        detail: "Correo o contraseña incorrectos.",
+      });
+
+      await expect(apiFetch("/auth/login", { metodo: "POST", cuerpo: {} })).rejects.toMatchObject({
+        estado: 401,
+      });
+
+      expect(getUsuarioId()).toBe(2);
+    });
+
     it("un error de la API se convierte en un ApiError con su estado, su código y su mensaje", async () => {
       responder(409, {
         codigo: "RN-12",

@@ -1,4 +1,5 @@
-import { Link, Outlet, useRouterState } from "@tanstack/react-router";
+import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
+import { useEffect, useRef } from "react";
 
 import { Logo } from "@/components/Logo";
 import {
@@ -15,10 +16,23 @@ import {
   SidebarTrigger,
 } from "@/components/ui/sidebar";
 import { appNavItems } from "@/data/app-nav";
-import { SelectorUsuario } from "@/components/SelectorUsuario";
+import { MenuUsuario } from "@/components/MenuUsuario";
+import { useUsuarioId } from "@/lib/usuario-actual";
 
 export function AppLayout() {
   const ruta = useRouterState({ select: (estado) => estado.location.pathname });
+  const usuarioId = useUsuarioId();
+  const navegar = useNavigate();
+
+  // Si se tenía sesión y se pierde (cerrar sesión, o el servidor responde 401 porque caducó), a /login.
+  const teniaSesion = useRef(false);
+  useEffect(() => {
+    if (usuarioId !== null) {
+      teniaSesion.current = true;
+    } else if (teniaSesion.current) {
+      void navegar({ to: "/login" });
+    }
+  }, [usuarioId, navegar]);
 
   return (
     <SidebarProvider>
@@ -55,7 +69,7 @@ export function AppLayout() {
         <header className="flex h-14 items-center gap-2 border-b border-border px-4">
           <SidebarTrigger aria-label="Mostrar u ocultar el menú" />
           <div className="ml-auto">
-            <SelectorUsuario />
+            <MenuUsuario />
           </div>
         </header>
         <div className="flex-1 p-6">

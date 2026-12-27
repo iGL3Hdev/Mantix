@@ -28,7 +28,7 @@ El frontend vive en `frontend/` (como el backend en `backend/`). Las rutas de es
 
 ```
 src/
-  components/   UI reutilizable (Header, Footer, Logo, AppLayout, SelectorUsuario, DialogoMotivo…)
+  components/   UI reutilizable (Header, Footer, Logo, AppLayout, MenuUsuario, DialogoMotivo…)
     ui/         componentes shadcn/ui
   data/         contenido y textos de la landing (content.ts)
   sections/     secciones de la landing (Hero, Features, Value, Closing, DashboardMock)
@@ -95,7 +95,7 @@ Qué se refresca al escribir, porque una acción en una entidad mueve a las otra
 - `__root.tsx` define el documento HTML (`lang="es"`), metadatos, fuentes, el `QueryClientProvider`, y las pantallas de 404 y de error.
 - Cada ruta declara su `head` (título, descripción, Open Graph).
 - Alias de imports: `@/` apunta a `src/`.
-- `app.tsx` es el layout de la aplicación (barra lateral y selector de usuario) y se pinta solo en el navegador (`ssr: false`).
+- `app.tsx` es el layout de la aplicación (barra lateral y menú de usuario con «Cerrar sesión») y se pinta solo en el navegador (`ssr: false`).
 
 | Ruta                              | Pantalla                          |
 | --------------------------------- | --------------------------------- |
@@ -116,12 +116,20 @@ Las rutas fijas (`nuevo`, `nueva`) ganan a las dinámicas (`$equipoId`, `$incide
 
 ## Llamadas a la API
 
-- `src/lib/api-client.ts` ofrece `apiFetch(ruta, { metodo, cuerpo, params })`: añade el prefijo `/api`, la cabecera `X-Usuario-Id` con el usuario elegido y convierte los errores de la API (`ProblemDetail`) en un `ApiError` con `estado`, `codigo` y `errores` por campo.
+- `src/lib/api-client.ts` ofrece `apiFetch(ruta, { metodo, cuerpo, params })`: añade el prefijo `/api`, la cookie de sesión, el token CSRF (cabecera `X-XSRF-TOKEN`, tomado de la cookie `XSRF-TOKEN`, en las escrituras) y convierte los errores de la API (`ProblemDetail`) en un `ApiError` con `estado`, `codigo` y `errores` por campo.
 - `/api` se reenvía al backend con un proxy de Nitro (`routeRules` en `vite.config.ts`), lo que evita CORS. Decisión del 2026-11-25 ([decisiones.md](decisiones.md)).
 - `src/lib/errores.ts` (`mensajeDeError`) convierte un fallo en el texto que se enseña. Si no hay usuario elegido pide elegir uno en la cabecera.
 - Las acciones que pueden ser rechazadas por una regla de negocio (RN-xx) enseñan el mensaje de la API en el propio diálogo, que se queda abierto; las que no tienen diálogo lo enseñan en un aviso junto a los botones.
 - Los listados de equipos, incidencias y órdenes son paginados: `Pagina<T>` (`lib/paginacion.ts`), con los componentes `Paginador` y `CabeceraOrdenable`. Cambiar un filtro o el orden vuelve a la primera página, y `keepPreviousData` evita parpadeos al cambiar de página. Los desplegables que necesitan todos los equipos usan `useTodosLosEquipos` (hasta 100).
 - Los botones se ofrecen según el estado de la entidad **y** el perfil del usuario (CA-36), con el hook `usePermisos` (`modules/usuarios/permisos.ts`): el responsable gestiona (crear/asignar/reasignar/validar/rechazar/cancelar órdenes, prioridad, descartar, reabrir, altas, ediciones y bajas); solo el técnico asignado ve «Empezar» y «Resolver». Mientras carga la lista de usuarios no se ofrece nada; sin usuario elegido se ofrece todo (y la API pide elegir uno). La API sigue siendo la que decide.
+
+### Sesión y rutas protegidas
+
+- `/login` (`routes/login.tsx`, `ssr: false`) muestra `FormularioLogin`; al iniciar sesión lleva a `/app`.
+- `/app` tiene la guarda `exigirSesion` (`modules/auth/guarda.ts`) en `beforeLoad`: si no se sabe quién es (p. ej. tras recargar), pregunta a `/api/auth/me`; un 401 redirige a `/login`.
+- `lib/usuario-actual.ts` guarda en memoria el id del usuario con sesión (no usa `localStorage`: la sesión es la cookie). `apiFetch` lo borra si una ruta protegida responde 401, y `AppLayout` lleva entonces a `/login`.
+- `MenuUsuario` muestra quién ha entrado y cierra la sesión (`/api/auth/logout`), vaciando la caché de TanStack Query.
+- En los tests, `src/test/setup.ts` sustituye la guarda por una que no hace nada; `auth.test.tsx` usa la real.
 
 ## Contenido e idioma
 

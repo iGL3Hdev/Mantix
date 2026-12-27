@@ -28,7 +28,7 @@ Levanta los tres servicios (base de datos, backend y frontend) y no necesita nin
 
 - Los datos se guardan en el volumen `mantix-datos`: `docker compose down` los conserva y `docker compose down -v` los borra.
 - Para cambiar contraseñas o puertos, copia `.env.example` como `.env` y ajústalo (el `.env` no se sube al repositorio).
-- La primera vez Flyway crea las tablas y carga un responsable, tres técnicos y tres ubicaciones. En la aplicación se elige el usuario que actúa desde el selector de usuario.
+- La primera vez Flyway crea las tablas y carga un responsable, tres técnicos y tres ubicaciones. Se entra por `/login` con el correo de un usuario y la contraseña de desarrollo `mantix-dev` (solo para desarrollo): `luis@mantix.local` (responsable), `ana@mantix.local` y `pablo@mantix.local` (técnicos). `marta@mantix.local` está inactiva y no puede iniciar sesión.
 - Para desarrollar con recarga en caliente, mira los README de cada carpeta. La base de datos de `backend/README.md` usa el mismo nombre de contenedor (`mantix-db`) que el compose: usa uno u otro, no los dos a la vez.
 
 ## Desarrollo sin Docker para el código
