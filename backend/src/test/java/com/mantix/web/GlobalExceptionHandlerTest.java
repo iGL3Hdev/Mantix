@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
@@ -32,6 +33,7 @@ import com.mantix.service.UsuarioNoIdentificadoException;
 // Prueba el manejador de errores solo, sin base de datos: un controlador de prueba lanza cada error
 // y se comprueba la respuesta que construye GlobalExceptionHandler.
 @WebMvcTest(GlobalExceptionHandlerTest.ControladorDePrueba.class)
+@AutoConfigureMockMvc(addFilters = false)
 @Import({ GlobalExceptionHandler.class, GlobalExceptionHandlerTest.ControladorDePrueba.class })
 class GlobalExceptionHandlerTest {
 
