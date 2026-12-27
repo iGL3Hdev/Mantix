@@ -15,6 +15,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -39,6 +40,7 @@ import com.mantix.repository.UsuarioRepository;
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
 @AutoConfigureMockMvc
+@WithMockUser
 public class EquipoControllerReactivarTest {
 
 	private static final String MOTIVO = "{\"comentario\": \"Reparado y revisado\"}";
@@ -85,7 +87,7 @@ public class EquipoControllerReactivarTest {
 
 	@Test
 	void reactivaElEquipoYDevuelveElEquipoActualizado() throws Exception {
-		mvc.perform(reactivar(bomba.getId(), MOTIVO).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(reactivar(bomba.getId(), MOTIVO).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.id").value(bomba.getId()))
 				.andExpect(jsonPath("$.estado").value("OPERATIVO"));
@@ -93,7 +95,7 @@ public class EquipoControllerReactivarTest {
 
 	@Test
 	void laReactivacionQuedaGuardadaYRegistradaEnElHistorialConSuMotivo() throws Exception {
-		mvc.perform(reactivar(bomba.getId(), MOTIVO).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(reactivar(bomba.getId(), MOTIVO).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isOk());
 
 		mvc.perform(get("/api/equipos/{id}", bomba.getId()))
@@ -109,22 +111,21 @@ public class EquipoControllerReactivarTest {
 	}
 
 	@Test
-	void sinCabeceraDeUsuarioDevuelve401() throws Exception {
-		mvc.perform(reactivar(bomba.getId(), MOTIVO))
-				.andExpect(status().isUnauthorized())
-				.andExpect(jsonPath("$.codigo").value("USUARIO_NO_IDENTIFICADO"));
+	void sinSesionDevuelve401() throws Exception {
+		mvc.perform(reactivar(bomba.getId(), MOTIVO).with(Sesion.sinSesion()))
+				.andExpect(status().isUnauthorized());
 	}
 
 	@Test
 	void unTecnicoNoPuedeReactivarYDevuelve403() throws Exception {
-		mvc.perform(reactivar(bomba.getId(), MOTIVO).header("X-Usuario-Id", tecnico.getId()))
+		mvc.perform(reactivar(bomba.getId(), MOTIVO).with(Sesion.como(tecnico.getId())))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.codigo").value("RN-05"));
 	}
 
 	@Test
 	void unEquipoQueNoExisteDevuelve404() throws Exception {
-		mvc.perform(reactivar(999999L, MOTIVO).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(reactivar(999999L, MOTIVO).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.codigo").value("NO_ENCONTRADO"))
 				.andExpect(jsonPath("$.detail").value("El equipo 999999 no existe."));
@@ -135,14 +136,14 @@ public class EquipoControllerReactivarTest {
 		bomba.reactivar();
 		equipos.save(bomba);
 
-		mvc.perform(reactivar(bomba.getId(), MOTIVO).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(reactivar(bomba.getId(), MOTIVO).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.codigo").value("RN-01"));
 	}
 
 	@Test
 	void sinComentarioDevuelve400YNoReactivaElEquipo() throws Exception {
-		mvc.perform(reactivar(bomba.getId(), "{}").header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(reactivar(bomba.getId(), "{}").with(Sesion.como(responsable.getId())))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.codigo").value("VALIDACION"))
 				.andExpect(jsonPath("$.errores[*].campo", contains("comentario")));

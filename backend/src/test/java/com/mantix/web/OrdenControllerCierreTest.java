@@ -18,6 +18,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -48,6 +49,7 @@ import com.mantix.repository.UsuarioRepository;
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
 @AutoConfigureMockMvc
+@WithMockUser
 public class OrdenControllerCierreTest {
 
 	private static final Instant LUNES = Instant.parse("2026-10-19T09:00:00Z");
@@ -146,7 +148,7 @@ public class OrdenControllerCierreTest {
 	void validaLaOrdenYLaDejaCerrada() throws Exception {
 		OrdenTrabajo orden = ordenResuelta();
 
-		mvc.perform(validar(orden.getId()).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(validar(orden.getId()).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.*", hasSize(11)))
 				.andExpect(jsonPath("$.id").value(orden.getId()))
@@ -159,7 +161,7 @@ public class OrdenControllerCierreTest {
 	void validarCierraLaIncidenciaConSuFechaYEncadenaElHistorial() throws Exception {
 		OrdenTrabajo orden = ordenResuelta();
 
-		mvc.perform(validar(orden.getId()).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(validar(orden.getId()).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isOk());
 
 		mvc.perform(get("/api/incidencias/{id}", fuga.getId()))
@@ -184,7 +186,7 @@ public class OrdenControllerCierreTest {
 		hacerCriticaLaFuga();
 		OrdenTrabajo orden = ordenResuelta();
 
-		mvc.perform(validar(orden.getId()).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(validar(orden.getId()).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isOk());
 
 		mvc.perform(get("/api/equipos/{id}", bomba.getId()))
@@ -204,7 +206,7 @@ public class OrdenControllerCierreTest {
 		incidencias.save(new Incidencia(bomba, ana, "Vibración", "Vibra mucho.", Prioridad.CRITICA, LUNES));
 		OrdenTrabajo orden = ordenResuelta();
 
-		mvc.perform(validar(orden.getId()).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(validar(orden.getId()).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isOk());
 
 		mvc.perform(get("/api/equipos/{id}", bomba.getId()))
@@ -212,29 +214,28 @@ public class OrdenControllerCierreTest {
 	}
 
 	@Test
-	void validarSinCabeceraDeUsuarioDevuelve401() throws Exception {
-		mvc.perform(validar(ordenResuelta().getId()))
-				.andExpect(status().isUnauthorized())
-				.andExpect(jsonPath("$.codigo").value("USUARIO_NO_IDENTIFICADO"));
+	void validarsinSesionDevuelve401() throws Exception {
+		mvc.perform(validar(ordenResuelta().getId()).with(Sesion.sinSesion()))
+				.andExpect(status().isUnauthorized());
 	}
 
 	@Test
 	void elTecnicoNoPuedeValidarSuPropiaOrdenYDevuelve403() throws Exception {
-		mvc.perform(validar(ordenResuelta().getId()).header("X-Usuario-Id", ana.getId()))
+		mvc.perform(validar(ordenResuelta().getId()).with(Sesion.como(ana.getId())))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.codigo").value("RN-05"));
 	}
 
 	@Test
 	void validarUnaOrdenQueNoExisteDevuelve404() throws Exception {
-		mvc.perform(validar(999999L).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(validar(999999L).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.detail").value("La orden 999999 no existe."));
 	}
 
 	@Test
 	void validarUnaOrdenQueNoEstaResueltaDevuelve409() throws Exception {
-		mvc.perform(validar(ordenEnCurso().getId()).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(validar(ordenEnCurso().getId()).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.codigo").value("RN-01"));
 	}
@@ -245,7 +246,7 @@ public class OrdenControllerCierreTest {
 		cerrada.validar();
 		cerrada = ordenes.save(cerrada);
 
-		mvc.perform(validar(cerrada.getId()).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(validar(cerrada.getId()).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.codigo").value("RN-23"));
 	}
@@ -256,7 +257,7 @@ public class OrdenControllerCierreTest {
 	void rechazaLaOrdenYLaDevuelveAEnCursoSinFechaDeFin() throws Exception {
 		OrdenTrabajo orden = ordenResuelta();
 
-		mvc.perform(rechazar(orden.getId(), MOTIVO).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(rechazar(orden.getId(), MOTIVO).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.*", hasSize(11)))
 				.andExpect(jsonPath("$.id").value(orden.getId()))
@@ -269,7 +270,7 @@ public class OrdenControllerCierreTest {
 	void elRechazoQuedaRegistradoConSuMotivoYLaIncidenciaNoCambia() throws Exception {
 		OrdenTrabajo orden = ordenResuelta();
 
-		mvc.perform(rechazar(orden.getId(), MOTIVO).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(rechazar(orden.getId(), MOTIVO).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isOk());
 
 		List<Historial> entradas = historialDe(TipoEntidad.ORDEN, orden.getId());
@@ -288,11 +289,11 @@ public class OrdenControllerCierreTest {
 	void trasUnRechazoElHistorialConservaLasDosResoluciones() throws Exception {
 		OrdenTrabajo orden = ordenEnCurso();
 
-		mvc.perform(resolver(orden.getId(), "Primer arreglo").header("X-Usuario-Id", ana.getId()))
+		mvc.perform(resolver(orden.getId(), "Primer arreglo").with(Sesion.como(ana.getId())))
 				.andExpect(status().isOk());
-		mvc.perform(rechazar(orden.getId(), MOTIVO).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(rechazar(orden.getId(), MOTIVO).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isOk());
-		mvc.perform(resolver(orden.getId(), "Segundo arreglo").header("X-Usuario-Id", ana.getId()))
+		mvc.perform(resolver(orden.getId(), "Segundo arreglo").with(Sesion.como(ana.getId())))
 				.andExpect(status().isOk());
 
 		mvc.perform(get("/api/ordenes/{id}", orden.getId()))
@@ -305,29 +306,28 @@ public class OrdenControllerCierreTest {
 	}
 
 	@Test
-	void rechazarSinCabeceraDeUsuarioDevuelve401() throws Exception {
-		mvc.perform(rechazar(ordenResuelta().getId(), MOTIVO))
-				.andExpect(status().isUnauthorized())
-				.andExpect(jsonPath("$.codigo").value("USUARIO_NO_IDENTIFICADO"));
+	void rechazarsinSesionDevuelve401() throws Exception {
+		mvc.perform(rechazar(ordenResuelta().getId(), MOTIVO).with(Sesion.sinSesion()))
+				.andExpect(status().isUnauthorized());
 	}
 
 	@Test
 	void elTecnicoNoPuedeRechazarSuPropiaResolucionYDevuelve403() throws Exception {
-		mvc.perform(rechazar(ordenResuelta().getId(), MOTIVO).header("X-Usuario-Id", ana.getId()))
+		mvc.perform(rechazar(ordenResuelta().getId(), MOTIVO).with(Sesion.como(ana.getId())))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.codigo").value("RN-05"));
 	}
 
 	@Test
 	void rechazarUnaOrdenQueNoExisteDevuelve404() throws Exception {
-		mvc.perform(rechazar(999999L, MOTIVO).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(rechazar(999999L, MOTIVO).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.detail").value("La orden 999999 no existe."));
 	}
 
 	@Test
 	void rechazarUnaOrdenQueNoEstaResueltaDevuelve409() throws Exception {
-		mvc.perform(rechazar(ordenEnCurso().getId(), MOTIVO).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(rechazar(ordenEnCurso().getId(), MOTIVO).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.codigo").value("RN-01"));
 	}
@@ -338,14 +338,14 @@ public class OrdenControllerCierreTest {
 		cancelada.cancelar();
 		cancelada = ordenes.save(cancelada);
 
-		mvc.perform(rechazar(cancelada.getId(), MOTIVO).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(rechazar(cancelada.getId(), MOTIVO).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.codigo").value("RN-23"));
 	}
 
 	@Test
 	void sinMotivoDevuelve400ConElCampo() throws Exception {
-		mvc.perform(rechazar(ordenResuelta().getId(), "{}").header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(rechazar(ordenResuelta().getId(), "{}").with(Sesion.como(responsable.getId())))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.codigo").value("VALIDACION"))
 				.andExpect(jsonPath("$.errores[*].campo", contains("comentario")))
@@ -356,8 +356,7 @@ public class OrdenControllerCierreTest {
 	void unMotivoEnBlancoDevuelve400YNoRechazaLaOrden() throws Exception {
 		OrdenTrabajo orden = ordenResuelta();
 
-		mvc.perform(rechazar(orden.getId(), "{\"comentario\": \"   \"}").header("X-Usuario-Id",
-				responsable.getId()))
+		mvc.perform(rechazar(orden.getId(), "{\"comentario\": \"   \"}").with(Sesion.como(responsable.getId())))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.errores[*].campo", contains("comentario")));
 
@@ -369,7 +368,7 @@ public class OrdenControllerCierreTest {
 	void unMotivoDeMasDeQuinientosCaracteresDevuelve400() throws Exception {
 		String json = "{\"comentario\": \"" + "x".repeat(501) + "\"}";
 
-		mvc.perform(rechazar(ordenResuelta().getId(), json).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(rechazar(ordenResuelta().getId(), json).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.errores[*].campo", contains("comentario")))
 				.andExpect(jsonPath("$.errores[0].mensaje").value("El comentario admite como máximo 500 caracteres."));

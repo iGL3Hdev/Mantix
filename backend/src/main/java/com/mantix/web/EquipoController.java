@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -69,7 +69,7 @@ public class EquipoController {
 
 	@PostMapping
 	public ResponseEntity<EquipoResponse> crear(
-			@RequestHeader(value = "X-Usuario-Id", required = false) Long usuarioId,
+			@AuthenticationPrincipal(expression = "id") Long usuarioId,
 			@Valid @RequestBody EquipoRequest peticion) {
 		Equipo equipo = servicio.crear(usuarioId, peticion.aDatos());
 		URI ubicacion = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}")
@@ -78,19 +78,19 @@ public class EquipoController {
 	}
 
 	@PutMapping("/{id}")
-	public EquipoResponse editar(@RequestHeader(value = "X-Usuario-Id", required = false) Long usuarioId,
+	public EquipoResponse editar(@AuthenticationPrincipal(expression = "id") Long usuarioId,
 			@PathVariable Long id, @Valid @RequestBody EquipoEdicionRequest peticion) {
 		return EquipoResponse.de(servicio.editar(usuarioId, id, peticion.aCambios()));
 	}
 
 	@PostMapping("/{id}/baja")
-	public EquipoResponse darDeBaja(@RequestHeader(value = "X-Usuario-Id", required = false) Long usuarioId,
+	public EquipoResponse darDeBaja(@AuthenticationPrincipal(expression = "id") Long usuarioId,
 			@PathVariable Long id, @Valid @RequestBody ComentarioRequest peticion) {
 		return EquipoResponse.de(servicio.darDeBaja(usuarioId, id, peticion.comentario()));
 	}
 
 	@PostMapping("/{id}/reactivar")
-	public EquipoResponse reactivar(@RequestHeader(value = "X-Usuario-Id", required = false) Long usuarioId,
+	public EquipoResponse reactivar(@AuthenticationPrincipal(expression = "id") Long usuarioId,
 			@PathVariable Long id, @Valid @RequestBody ComentarioRequest peticion) {
 		return EquipoResponse.de(servicio.reactivar(usuarioId, id, peticion.comentario()));
 	}

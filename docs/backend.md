@@ -484,7 +484,7 @@ Decisiones (2026-12-27): **sesión con cookie** (`HttpOnly`), no JWT; **todo `/a
 - `POST /api/auth/login` con `{ email, password }` → `200` con el usuario (`id`, `nombre`, `email`, `perfil`) y cookie de sesión. Credenciales erróneas o usuario inactivo → `401`.
 - `POST /api/auth/logout` → `204`, invalida la sesión.
 - `GET /api/auth/me` → el usuario de la sesión, o `401`.
-- Sin sesión, cualquier otra ruta de `/api` → `401` en el formato de error habitual. El usuario que actúa sale de la sesión; la cabecera `X-Usuario-Id` desaparece.
+- Sin sesión, cualquier otra ruta de `/api` → `401` con el cuerpo vacío (lo devuelve el filtro de seguridad, antes de llegar a ningún controlador). El usuario que actúa sale de la sesión (`@AuthenticationPrincipal`); el backend **ya no lee** la cabecera `X-Usuario-Id`. Las secciones de la API que aún la mencionan se actualizan al terminar el login del frontend.
 - Las reglas RN-04 a RN-07 no cambian: siguen en `AutorizacionService`.
 
 ### Indicadores (fase 2)

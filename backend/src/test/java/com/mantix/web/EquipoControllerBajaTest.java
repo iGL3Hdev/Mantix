@@ -16,6 +16,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -43,6 +44,7 @@ import com.mantix.repository.UsuarioRepository;
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
 @AutoConfigureMockMvc
+@WithMockUser
 public class EquipoControllerBajaTest {
 
 	private static final String MOTIVO = "{\"comentario\": \"Retirada por obsolescencia\"}";
@@ -91,7 +93,7 @@ public class EquipoControllerBajaTest {
 
 	@Test
 	void daDeBajaElEquipoYDevuelveElEquipoActualizado() throws Exception {
-		mvc.perform(baja(bomba.getId(), MOTIVO).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(baja(bomba.getId(), MOTIVO).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.id").value(bomba.getId()))
 				.andExpect(jsonPath("$.estado").value("BAJA"));
@@ -99,7 +101,7 @@ public class EquipoControllerBajaTest {
 
 	@Test
 	void laBajaQuedaGuardadaYRegistradaEnElHistorialConSuMotivo() throws Exception {
-		mvc.perform(baja(bomba.getId(), MOTIVO).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(baja(bomba.getId(), MOTIVO).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isOk());
 
 		mvc.perform(get("/api/equipos/{id}", bomba.getId()))
@@ -115,22 +117,21 @@ public class EquipoControllerBajaTest {
 	}
 
 	@Test
-	void sinCabeceraDeUsuarioDevuelve401() throws Exception {
-		mvc.perform(baja(bomba.getId(), MOTIVO))
-				.andExpect(status().isUnauthorized())
-				.andExpect(jsonPath("$.codigo").value("USUARIO_NO_IDENTIFICADO"));
+	void sinSesionDevuelve401() throws Exception {
+		mvc.perform(baja(bomba.getId(), MOTIVO).with(Sesion.sinSesion()))
+				.andExpect(status().isUnauthorized());
 	}
 
 	@Test
 	void unTecnicoNoPuedeDarDeBajaYDevuelve403() throws Exception {
-		mvc.perform(baja(bomba.getId(), MOTIVO).header("X-Usuario-Id", tecnico.getId()))
+		mvc.perform(baja(bomba.getId(), MOTIVO).with(Sesion.como(tecnico.getId())))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.codigo").value("RN-05"));
 	}
 
 	@Test
 	void unEquipoQueNoExisteDevuelve404() throws Exception {
-		mvc.perform(baja(999999L, MOTIVO).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(baja(999999L, MOTIVO).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.codigo").value("NO_ENCONTRADO"))
 				.andExpect(jsonPath("$.detail").value("El equipo 999999 no existe."));
@@ -140,7 +141,7 @@ public class EquipoControllerBajaTest {
 	void conIncidenciasSinCerrarDevuelve409() throws Exception {
 		incidencias.save(new Incidencia(bomba, responsable, "Fuga", "Pierde agua", Prioridad.MEDIA, Instant.now()));
 
-		mvc.perform(baja(bomba.getId(), MOTIVO).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(baja(bomba.getId(), MOTIVO).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.codigo").value("RN-12"));
 	}
@@ -150,14 +151,14 @@ public class EquipoControllerBajaTest {
 		bomba.darDeBaja();
 		equipos.save(bomba);
 
-		mvc.perform(baja(bomba.getId(), MOTIVO).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(baja(bomba.getId(), MOTIVO).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.codigo").value("RN-01"));
 	}
 
 	@Test
 	void sinComentarioDevuelve400ConElCampo() throws Exception {
-		mvc.perform(baja(bomba.getId(), "{}").header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(baja(bomba.getId(), "{}").with(Sesion.como(responsable.getId())))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.codigo").value("VALIDACION"))
 				.andExpect(jsonPath("$.errores[*].campo", contains("comentario")))
@@ -166,7 +167,7 @@ public class EquipoControllerBajaTest {
 
 	@Test
 	void unComentarioEnBlancoDevuelve400YNoDaDeBajaElEquipo() throws Exception {
-		mvc.perform(baja(bomba.getId(), "{\"comentario\": \"   \"}").header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(baja(bomba.getId(), "{\"comentario\": \"   \"}").with(Sesion.como(responsable.getId())))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.errores[*].campo", contains("comentario")));
 

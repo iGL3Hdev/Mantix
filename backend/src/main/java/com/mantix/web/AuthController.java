@@ -5,6 +5,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.mantix.repository.UsuarioRepository;
+import com.mantix.service.UsuarioAutenticado;
 import com.mantix.service.UsuarioNoIdentificadoException;
 import com.mantix.web.dto.LoginRequest;
 import com.mantix.web.dto.UsuarioResponse;
@@ -52,15 +54,8 @@ public class AuthController {
 	}
 
 	@GetMapping("/me")
-	public UsuarioResponse me(HttpServletRequest peticion) {
-		HttpSession sesion = peticion.getSession(false);
-		Object contexto = sesion == null ? null
-				: sesion.getAttribute(HttpSessionSecurityContextRepository.SPRING_SECURITY_CONTEXT_KEY);
-		if (!(contexto instanceof SecurityContext sc) || sc.getAuthentication() == null) {
-			throw new UsuarioNoIdentificadoException("No hay sesión iniciada.");
-		}
-		return usuarios.findByEmail(sc.getAuthentication().getName()).map(UsuarioResponse::de)
-				.orElseThrow(() -> new UsuarioNoIdentificadoException("No hay sesión iniciada."));
+	public UsuarioResponse me(@AuthenticationPrincipal UsuarioAutenticado actual) {
+		return usuarios.findById(actual.getId()).map(UsuarioResponse::de).orElseThrow();
 	}
 
 	@PostMapping("/logout")

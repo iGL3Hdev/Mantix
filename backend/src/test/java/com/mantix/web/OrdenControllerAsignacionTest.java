@@ -17,6 +17,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -47,6 +48,7 @@ import com.mantix.repository.UsuarioRepository;
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
 @AutoConfigureMockMvc
+@WithMockUser
 public class OrdenControllerAsignacionTest {
 
 	private static final Instant LUNES = Instant.parse("2026-10-19T09:00:00Z");
@@ -133,7 +135,7 @@ public class OrdenControllerAsignacionTest {
 	void asignaLaOrdenYDevuelveLaOrdenActualizada() throws Exception {
 		OrdenTrabajo orden = ordenPendiente();
 
-		mvc.perform(asignar(orden.getId(), cuerpo(ana.getId())).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(asignar(orden.getId(), cuerpo(ana.getId())).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.*", hasSize(11)))
 				.andExpect(jsonPath("$.id").value(orden.getId()))
@@ -146,7 +148,7 @@ public class OrdenControllerAsignacionTest {
 	void laAsignacionQuedaGuardadaYRegistradaConElCambioDeTecnicoEncadenado() throws Exception {
 		OrdenTrabajo orden = ordenPendiente();
 
-		mvc.perform(asignar(orden.getId(), cuerpo(ana.getId())).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(asignar(orden.getId(), cuerpo(ana.getId())).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isOk());
 
 		mvc.perform(get("/api/ordenes/{id}", orden.getId()))
@@ -164,22 +166,21 @@ public class OrdenControllerAsignacionTest {
 	}
 
 	@Test
-	void asignarSinCabeceraDeUsuarioDevuelve401() throws Exception {
-		mvc.perform(asignar(ordenPendiente().getId(), cuerpo(ana.getId())))
-				.andExpect(status().isUnauthorized())
-				.andExpect(jsonPath("$.codigo").value("USUARIO_NO_IDENTIFICADO"));
+	void asignarsinSesionDevuelve401() throws Exception {
+		mvc.perform(asignar(ordenPendiente().getId(), cuerpo(ana.getId())).with(Sesion.sinSesion()))
+				.andExpect(status().isUnauthorized());
 	}
 
 	@Test
 	void unTecnicoNoPuedeAsignarYDevuelve403() throws Exception {
-		mvc.perform(asignar(ordenPendiente().getId(), cuerpo(ana.getId())).header("X-Usuario-Id", ana.getId()))
+		mvc.perform(asignar(ordenPendiente().getId(), cuerpo(ana.getId())).with(Sesion.como(ana.getId())))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.codigo").value("RN-05"));
 	}
 
 	@Test
 	void asignarUnaOrdenQueNoExisteDevuelve404() throws Exception {
-		mvc.perform(asignar(999999L, cuerpo(ana.getId())).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(asignar(999999L, cuerpo(ana.getId())).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.codigo").value("NO_ENCONTRADO"))
 				.andExpect(jsonPath("$.detail").value("La orden 999999 no existe."));
@@ -187,7 +188,7 @@ public class OrdenControllerAsignacionTest {
 
 	@Test
 	void asignarAUnTecnicoQueNoExisteDevuelve404() throws Exception {
-		mvc.perform(asignar(ordenPendiente().getId(), cuerpo(999999L)).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(asignar(ordenPendiente().getId(), cuerpo(999999L)).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.codigo").value("NO_ENCONTRADO"))
 				.andExpect(jsonPath("$.detail").value("El usuario 999999 no existe."));
@@ -195,24 +196,21 @@ public class OrdenControllerAsignacionTest {
 
 	@Test
 	void asignarAUnResponsableDevuelve403() throws Exception {
-		mvc.perform(asignar(ordenPendiente().getId(), cuerpo(responsable.getId())).header("X-Usuario-Id",
-				responsable.getId()))
+		mvc.perform(asignar(ordenPendiente().getId(), cuerpo(responsable.getId())).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.codigo").value("RN-07"));
 	}
 
 	@Test
 	void asignarAUnTecnicoInactivoDevuelve403() throws Exception {
-		mvc.perform(asignar(ordenPendiente().getId(), cuerpo(inactivo.getId())).header("X-Usuario-Id",
-				responsable.getId()))
+		mvc.perform(asignar(ordenPendiente().getId(), cuerpo(inactivo.getId())).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.codigo").value("RN-04"));
 	}
 
 	@Test
 	void asignarUnaOrdenQueYaEstaAsignadaDevuelve409() throws Exception {
-		mvc.perform(asignar(ordenAsignadaA(ana).getId(), cuerpo(pablo.getId())).header("X-Usuario-Id",
-				responsable.getId()))
+		mvc.perform(asignar(ordenAsignadaA(ana).getId(), cuerpo(pablo.getId())).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.codigo").value("RN-01"));
 	}
@@ -223,7 +221,7 @@ public class OrdenControllerAsignacionTest {
 		cancelada.cancelar();
 		cancelada = ordenes.save(cancelada);
 
-		mvc.perform(asignar(cancelada.getId(), cuerpo(ana.getId())).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(asignar(cancelada.getId(), cuerpo(ana.getId())).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.codigo").value("RN-23"));
 	}
@@ -232,7 +230,7 @@ public class OrdenControllerAsignacionTest {
 	void asignarSinTecnicoDevuelve400ConElCampo() throws Exception {
 		OrdenTrabajo orden = ordenPendiente();
 
-		mvc.perform(asignar(orden.getId(), "{}").header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(asignar(orden.getId(), "{}").with(Sesion.como(responsable.getId())))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.codigo").value("VALIDACION"))
 				.andExpect(jsonPath("$.errores[*].campo", contains("tecnicoId")))
@@ -248,7 +246,7 @@ public class OrdenControllerAsignacionTest {
 	void reasignaLaOrdenYDevuelveLaOrdenActualizada() throws Exception {
 		OrdenTrabajo orden = ordenAsignadaA(ana);
 
-		mvc.perform(reasignar(orden.getId(), cuerpo(pablo.getId())).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(reasignar(orden.getId(), cuerpo(pablo.getId())).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.*", hasSize(11)))
 				.andExpect(jsonPath("$.id").value(orden.getId()))
@@ -261,7 +259,7 @@ public class OrdenControllerAsignacionTest {
 	void laReasignacionQuedaGuardadaYSoloRegistraElCambioDeTecnico() throws Exception {
 		OrdenTrabajo orden = ordenAsignadaA(ana);
 
-		mvc.perform(reasignar(orden.getId(), cuerpo(pablo.getId())).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(reasignar(orden.getId(), cuerpo(pablo.getId())).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isOk());
 
 		mvc.perform(get("/api/ordenes/{id}", orden.getId()))
@@ -275,22 +273,21 @@ public class OrdenControllerAsignacionTest {
 	}
 
 	@Test
-	void reasignarSinCabeceraDeUsuarioDevuelve401() throws Exception {
-		mvc.perform(reasignar(ordenAsignadaA(ana).getId(), cuerpo(pablo.getId())))
-				.andExpect(status().isUnauthorized())
-				.andExpect(jsonPath("$.codigo").value("USUARIO_NO_IDENTIFICADO"));
+	void reasignarsinSesionDevuelve401() throws Exception {
+		mvc.perform(reasignar(ordenAsignadaA(ana).getId(), cuerpo(pablo.getId())).with(Sesion.sinSesion()))
+				.andExpect(status().isUnauthorized());
 	}
 
 	@Test
 	void unTecnicoNoPuedeReasignarYDevuelve403() throws Exception {
-		mvc.perform(reasignar(ordenAsignadaA(ana).getId(), cuerpo(pablo.getId())).header("X-Usuario-Id", ana.getId()))
+		mvc.perform(reasignar(ordenAsignadaA(ana).getId(), cuerpo(pablo.getId())).with(Sesion.como(ana.getId())))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.codigo").value("RN-05"));
 	}
 
 	@Test
 	void reasignarUnaOrdenQueNoExisteDevuelve404() throws Exception {
-		mvc.perform(reasignar(999999L, cuerpo(pablo.getId())).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(reasignar(999999L, cuerpo(pablo.getId())).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.codigo").value("NO_ENCONTRADO"))
 				.andExpect(jsonPath("$.detail").value("La orden 999999 no existe."));
@@ -298,24 +295,21 @@ public class OrdenControllerAsignacionTest {
 
 	@Test
 	void reasignarAUnTecnicoQueNoExisteDevuelve404() throws Exception {
-		mvc.perform(reasignar(ordenAsignadaA(ana).getId(), cuerpo(999999L)).header("X-Usuario-Id",
-				responsable.getId()))
+		mvc.perform(reasignar(ordenAsignadaA(ana).getId(), cuerpo(999999L)).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.detail").value("El usuario 999999 no existe."));
 	}
 
 	@Test
 	void reasignarUnaOrdenPendienteDevuelve409() throws Exception {
-		mvc.perform(reasignar(ordenPendiente().getId(), cuerpo(pablo.getId())).header("X-Usuario-Id",
-				responsable.getId()))
+		mvc.perform(reasignar(ordenPendiente().getId(), cuerpo(pablo.getId())).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.codigo").value("RN-24"));
 	}
 
 	@Test
 	void reasignarAlMismoTecnicoDevuelve409() throws Exception {
-		mvc.perform(reasignar(ordenAsignadaA(ana).getId(), cuerpo(ana.getId())).header("X-Usuario-Id",
-				responsable.getId()))
+		mvc.perform(reasignar(ordenAsignadaA(ana).getId(), cuerpo(ana.getId())).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.codigo").value("RN-24"));
 	}
@@ -326,7 +320,7 @@ public class OrdenControllerAsignacionTest {
 		cerrada.validar();
 		cerrada = ordenes.save(cerrada);
 
-		mvc.perform(reasignar(cerrada.getId(), cuerpo(pablo.getId())).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(reasignar(cerrada.getId(), cuerpo(pablo.getId())).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.codigo").value("RN-23"));
 	}
@@ -335,7 +329,7 @@ public class OrdenControllerAsignacionTest {
 	void reasignarSinTecnicoDevuelve400ConElCampo() throws Exception {
 		OrdenTrabajo orden = ordenAsignadaA(ana);
 
-		mvc.perform(reasignar(orden.getId(), "{}").header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(reasignar(orden.getId(), "{}").with(Sesion.como(responsable.getId())))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.errores[*].campo", contains("tecnicoId")));
 

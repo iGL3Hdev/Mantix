@@ -17,6 +17,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -46,6 +47,7 @@ import com.mantix.repository.UsuarioRepository;
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
 @AutoConfigureMockMvc
+@WithMockUser
 public class IncidenciaControllerPrioridadTest {
 
 	private static final Instant LUNES = Instant.parse("2026-10-19T09:00:00Z");
@@ -111,7 +113,7 @@ public class IncidenciaControllerPrioridadTest {
 
 	@Test
 	void cambiaLaPrioridadYDevuelveLaIncidenciaActualizada() throws Exception {
-		mvc.perform(cambiar(fuga.getId(), cuerpo("ALTA")).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(cambiar(fuga.getId(), cuerpo("ALTA")).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.*", hasSize(10)))
 				.andExpect(jsonPath("$.id").value(fuga.getId()))
@@ -122,7 +124,7 @@ public class IncidenciaControllerPrioridadTest {
 
 	@Test
 	void elCambioQuedaGuardadoYRegistradoEnElHistorialConSuComentario() throws Exception {
-		mvc.perform(cambiar(fuga.getId(), cuerpo("ALTA")).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(cambiar(fuga.getId(), cuerpo("ALTA")).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isOk());
 
 		mvc.perform(get("/api/incidencias/{id}", fuga.getId()))
@@ -138,7 +140,7 @@ public class IncidenciaControllerPrioridadTest {
 
 	@Test
 	void elComentarioEsOpcional() throws Exception {
-		mvc.perform(cambiar(fuga.getId(), "{\"prioridad\": \"ALTA\"}").header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(cambiar(fuga.getId(), "{\"prioridad\": \"ALTA\"}").with(Sesion.como(responsable.getId())))
 				.andExpect(status().isOk());
 
 		assertThat(historialDe(TipoEntidad.INCIDENCIA, fuga.getId()).get(0).getComentario()).isNull();
@@ -146,7 +148,7 @@ public class IncidenciaControllerPrioridadTest {
 
 	@Test
 	void subirALaCriticaAveriaElEquipoYSuCambioApuntaAlCambioDePrioridad() throws Exception {
-		mvc.perform(cambiar(fuga.getId(), cuerpo("CRITICA")).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(cambiar(fuga.getId(), cuerpo("CRITICA")).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isOk());
 
 		mvc.perform(get("/api/equipos/{id}", bomba.getId()))
@@ -166,7 +168,7 @@ public class IncidenciaControllerPrioridadTest {
 		bomba.marcarAveriado();
 		equipos.save(bomba);
 
-		mvc.perform(cambiar(fuga.getId(), cuerpo("ALTA")).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(cambiar(fuga.getId(), cuerpo("ALTA")).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isOk());
 
 		mvc.perform(get("/api/equipos/{id}", bomba.getId()))
@@ -175,7 +177,7 @@ public class IncidenciaControllerPrioridadTest {
 
 	@Test
 	void conLaMismaPrioridadNoCambiaNadaNiEscribeHistorial() throws Exception {
-		mvc.perform(cambiar(fuga.getId(), cuerpo("MEDIA")).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(cambiar(fuga.getId(), cuerpo("MEDIA")).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.prioridad").value("MEDIA"));
 
@@ -186,27 +188,26 @@ public class IncidenciaControllerPrioridadTest {
 	void laRespuestaIncluyeLaOrdenActivaDeLaIncidencia() throws Exception {
 		OrdenTrabajo orden = ordenes.save(new OrdenTrabajo(fuga, responsable, tecnico, "Cambiar el sello", LUNES));
 
-		mvc.perform(cambiar(fuga.getId(), cuerpo("ALTA")).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(cambiar(fuga.getId(), cuerpo("ALTA")).with(Sesion.como(responsable.getId())))
 				.andExpect(jsonPath("$.ordenActivaId").value(orden.getId()));
 	}
 
 	@Test
-	void sinCabeceraDeUsuarioDevuelve401() throws Exception {
-		mvc.perform(cambiar(fuga.getId(), cuerpo("ALTA")))
-				.andExpect(status().isUnauthorized())
-				.andExpect(jsonPath("$.codigo").value("USUARIO_NO_IDENTIFICADO"));
+	void sinSesionDevuelve401() throws Exception {
+		mvc.perform(cambiar(fuga.getId(), cuerpo("ALTA")).with(Sesion.sinSesion()))
+				.andExpect(status().isUnauthorized());
 	}
 
 	@Test
 	void unTecnicoNoPuedeCambiarLaPrioridadYDevuelve403() throws Exception {
-		mvc.perform(cambiar(fuga.getId(), cuerpo("ALTA")).header("X-Usuario-Id", tecnico.getId()))
+		mvc.perform(cambiar(fuga.getId(), cuerpo("ALTA")).with(Sesion.como(tecnico.getId())))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.codigo").value("RN-05"));
 	}
 
 	@Test
 	void unaIncidenciaQueNoExisteDevuelve404() throws Exception {
-		mvc.perform(cambiar(999999L, cuerpo("ALTA")).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(cambiar(999999L, cuerpo("ALTA")).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.codigo").value("NO_ENCONTRADO"))
 				.andExpect(jsonPath("$.detail").value("La incidencia 999999 no existe."));
@@ -217,14 +218,14 @@ public class IncidenciaControllerPrioridadTest {
 		fuga.descartar();
 		incidencias.save(fuga);
 
-		mvc.perform(cambiar(fuga.getId(), cuerpo("ALTA")).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(cambiar(fuga.getId(), cuerpo("ALTA")).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.codigo").value("RN-15"));
 	}
 
 	@Test
 	void sinPrioridadDevuelve400ConElCampo() throws Exception {
-		mvc.perform(cambiar(fuga.getId(), "{}").header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(cambiar(fuga.getId(), "{}").with(Sesion.como(responsable.getId())))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.codigo").value("VALIDACION"))
 				.andExpect(jsonPath("$.errores[*].campo", contains("prioridad")))
@@ -233,7 +234,7 @@ public class IncidenciaControllerPrioridadTest {
 
 	@Test
 	void unaPrioridadQueNoExisteDevuelve400YNoCambiaNada() throws Exception {
-		mvc.perform(cambiar(fuga.getId(), cuerpo("URGENTE")).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(cambiar(fuga.getId(), cuerpo("URGENTE")).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.codigo").value("VALIDACION"));
 
@@ -245,7 +246,7 @@ public class IncidenciaControllerPrioridadTest {
 	void unComentarioDeMasDeQuinientosCaracteresDevuelve400YNoCambiaNada() throws Exception {
 		String json = "{\"prioridad\": \"ALTA\", \"comentario\": \"" + "x".repeat(501) + "\"}";
 
-		mvc.perform(cambiar(fuga.getId(), json).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(cambiar(fuga.getId(), json).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.errores[*].campo", contains("comentario")))
 				.andExpect(jsonPath("$.errores[0].mensaje").value("El comentario admite como máximo 500 caracteres."));

@@ -15,6 +15,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -42,6 +43,7 @@ import com.mantix.repository.UsuarioRepository;
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
 @AutoConfigureMockMvc
+@WithMockUser
 public class CriteriosDeAceptacionTest {
 
 	private static final Instant LUNES = Instant.parse("2026-10-19T09:00:00Z");
@@ -97,7 +99,7 @@ public class CriteriosDeAceptacionTest {
 	void ca02_elAltaDeUnEquipoDejaUnaFilaAltaEnSuHistorial() throws Exception {
 		String cuerpo = "{\"codigo\": \"COM-001\", \"nombre\": \"Compresor\", \"ubicacionId\": " + zonaA.getId() + "}";
 		mvc.perform(post("/api/equipos").contentType(MediaType.APPLICATION_JSON).content(cuerpo)
-				.header("X-Usuario-Id", responsable.getId()))
+				.with(Sesion.como(responsable.getId())))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.estado").value("OPERATIVO"));
 
@@ -114,7 +116,7 @@ public class CriteriosDeAceptacionTest {
 	void ca05_editarUnEquipoNoCambiaSuCodigoNiEscribeHistorial() throws Exception {
 		String cuerpo = "{\"nombre\": \"Bomba principal\", \"ubicacionId\": " + zonaA.getId() + "}";
 		mvc.perform(put("/api/equipos/{id}", bomba.getId()).contentType(MediaType.APPLICATION_JSON).content(cuerpo)
-				.header("X-Usuario-Id", responsable.getId()))
+				.with(Sesion.como(responsable.getId())))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.nombre").value("Bomba principal"))
 				.andExpect(jsonPath("$.codigo").value("BOM-001"));
@@ -127,7 +129,7 @@ public class CriteriosDeAceptacionTest {
 		String cuerpo = "{\"equipoId\": " + bomba.getId()
 				+ ", \"titulo\": \"Ruido\", \"descripcion\": \"Suena raro.\", \"prioridad\": \"BAJA\"}";
 		mvc.perform(post("/api/incidencias").contentType(MediaType.APPLICATION_JSON).content(cuerpo)
-				.header("X-Usuario-Id", responsable.getId()))
+				.with(Sesion.como(responsable.getId())))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.estado").value("ABIERTA"))
 				.andExpect(jsonPath("$.reportadaPor.id").value(responsable.getId()));
@@ -140,7 +142,7 @@ public class CriteriosDeAceptacionTest {
 		cerrada = incidencias.save(cerrada);
 
 		mvc.perform(post("/api/incidencias/{id}/prioridad", cerrada.getId()).contentType(MediaType.APPLICATION_JSON)
-				.content("{\"prioridad\": \"ALTA\"}").header("X-Usuario-Id", responsable.getId()))
+				.content("{\"prioridad\": \"ALTA\"}").with(Sesion.como(responsable.getId())))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.codigo").value("RN-15"));
 	}
@@ -151,7 +153,7 @@ public class CriteriosDeAceptacionTest {
 
 		String cuerpo = "{\"incidenciaId\": " + fuga.getId() + ", \"descripcion\": \"Cambiar el sello\"}";
 		mvc.perform(post("/api/ordenes").contentType(MediaType.APPLICATION_JSON).content(cuerpo)
-				.header("X-Usuario-Id", responsable.getId()))
+				.with(Sesion.como(responsable.getId())))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.estado").value("PENDIENTE"));
 
@@ -169,7 +171,7 @@ public class CriteriosDeAceptacionTest {
 		enCurso = ordenes.save(enCurso);
 
 		mvc.perform(post("/api/ordenes/{id}/reasignar", enCurso.getId()).contentType(MediaType.APPLICATION_JSON)
-				.content("{\"tecnicoId\": " + pablo.getId() + "}").header("X-Usuario-Id", responsable.getId()))
+				.content("{\"tecnicoId\": " + pablo.getId() + "}").with(Sesion.como(responsable.getId())))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.codigo").value("RN-24"));
 	}

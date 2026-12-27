@@ -13,6 +13,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -34,6 +35,7 @@ import com.mantix.repository.UsuarioRepository;
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
 @AutoConfigureMockMvc
+@WithMockUser
 public class EquipoControllerCrearTest {
 
 	@Autowired
@@ -81,7 +83,7 @@ public class EquipoControllerCrearTest {
 
 	@Test
 	void creaElEquipoYDevuelve201ConSuUbicacion() throws Exception {
-		mvc.perform(crear(cuerpo("BOM-001", zonaA.getId())).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(crear(cuerpo("BOM-001", zonaA.getId())).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isCreated())
 				.andExpect(header().string("Location", matchesPattern(".*/api/equipos/[0-9]+")))
 				.andExpect(jsonPath("$.id").isNumber())
@@ -95,7 +97,7 @@ public class EquipoControllerCrearTest {
 
 	@Test
 	void guardaElEquipoEnLaBaseDeDatos() throws Exception {
-		mvc.perform(crear(cuerpo("BOM-001", zonaA.getId())).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(crear(cuerpo("BOM-001", zonaA.getId())).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isCreated());
 
 		assertThat(equipos.existsByCodigo("BOM-001")).isTrue();
@@ -107,45 +109,44 @@ public class EquipoControllerCrearTest {
 				{"codigo": "BOM-001", "nombre": "Bomba de agua", "ubicacionId": %d, "fechaAlta": "2026-01-15"}
 				""".formatted(zonaA.getId());
 
-		mvc.perform(crear(json).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(crear(json).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.fechaAlta").value("2026-01-15"));
 	}
 
 	@Test
-	void sinCabeceraDeUsuarioDevuelve401() throws Exception {
-		mvc.perform(crear(cuerpo("BOM-001", zonaA.getId())))
-				.andExpect(status().isUnauthorized())
-				.andExpect(jsonPath("$.codigo").value("USUARIO_NO_IDENTIFICADO"));
+	void sinSesionDevuelve401() throws Exception {
+		mvc.perform(crear(cuerpo("BOM-001", zonaA.getId())).with(Sesion.sinSesion()))
+				.andExpect(status().isUnauthorized());
 	}
 
 	@Test
 	void unUsuarioQueNoExisteDevuelve401() throws Exception {
-		mvc.perform(crear(cuerpo("BOM-001", zonaA.getId())).header("X-Usuario-Id", 999999))
+		mvc.perform(crear(cuerpo("BOM-001", zonaA.getId())).with(Sesion.como(999999L)))
 				.andExpect(status().isUnauthorized())
 				.andExpect(jsonPath("$.codigo").value("USUARIO_NO_IDENTIFICADO"));
 	}
 
 	@Test
 	void unTecnicoNoPuedeCrearEquiposYDevuelve403() throws Exception {
-		mvc.perform(crear(cuerpo("BOM-001", zonaA.getId())).header("X-Usuario-Id", tecnico.getId()))
+		mvc.perform(crear(cuerpo("BOM-001", zonaA.getId())).with(Sesion.como(tecnico.getId())))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.codigo").value("RN-05"));
 	}
 
 	@Test
 	void unCodigoRepetidoDevuelve409() throws Exception {
-		mvc.perform(crear(cuerpo("BOM-001", zonaA.getId())).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(crear(cuerpo("BOM-001", zonaA.getId())).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isCreated());
 
-		mvc.perform(crear(cuerpo("BOM-001", zonaA.getId())).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(crear(cuerpo("BOM-001", zonaA.getId())).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.codigo").value("RN-09"));
 	}
 
 	@Test
 	void unaUbicacionQueNoExisteDevuelve404() throws Exception {
-		mvc.perform(crear(cuerpo("BOM-001", 999999L)).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(crear(cuerpo("BOM-001", 999999L)).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.codigo").value("NO_ENCONTRADO"));
 	}
@@ -156,7 +157,7 @@ public class EquipoControllerCrearTest {
 				{"codigo": "", "nombre": "Bomba de agua", "ubicacionId": %d}
 				""".formatted(zonaA.getId());
 
-		mvc.perform(crear(json).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(crear(json).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.codigo").value("VALIDACION"))
 				.andExpect(jsonPath("$.errores", hasSize(1)))
@@ -167,7 +168,7 @@ public class EquipoControllerCrearTest {
 
 	@Test
 	void sinCamposObligatoriosListaTodosLosErrores() throws Exception {
-		mvc.perform(crear("{}").header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(crear("{}").with(Sesion.como(responsable.getId())))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.codigo").value("VALIDACION"))
 				.andExpect(jsonPath("$.errores[*].campo", containsInAnyOrder("codigo", "nombre", "ubicacionId")));
@@ -179,14 +180,14 @@ public class EquipoControllerCrearTest {
 				{"codigo": "%s", "nombre": "%s", "ubicacionId": %d}
 				""".formatted("C".repeat(21), "N".repeat(101), zonaA.getId());
 
-		mvc.perform(crear(json).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(crear(json).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.errores[*].campo", containsInAnyOrder("codigo", "nombre")));
 	}
 
 	@Test
 	void unCuerpoInvalidoNoCreaNingunEquipo() throws Exception {
-		mvc.perform(crear("{}").header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(crear("{}").with(Sesion.como(responsable.getId())))
 				.andExpect(status().isBadRequest());
 
 		assertThat(equipos.count()).isZero();

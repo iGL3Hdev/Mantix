@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -71,7 +71,7 @@ public class OrdenController {
 
 	@PostMapping
 	public ResponseEntity<OrdenResponse> crear(
-			@RequestHeader(value = "X-Usuario-Id", required = false) Long usuarioId,
+			@AuthenticationPrincipal(expression = "id") Long usuarioId,
 			@Valid @RequestBody OrdenRequest peticion) {
 		OrdenTrabajo orden = servicio.crear(usuarioId, peticion.aDatos());
 		URI ubicacion = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}")
@@ -80,44 +80,44 @@ public class OrdenController {
 	}
 
 	@PostMapping("/{id}/asignar")
-	public OrdenResponse asignar(@RequestHeader(value = "X-Usuario-Id", required = false) Long usuarioId,
+	public OrdenResponse asignar(@AuthenticationPrincipal(expression = "id") Long usuarioId,
 				@PathVariable Long id, @Valid @RequestBody TecnicoRequest peticion) {
 					return OrdenResponse.de(servicio.asignar(usuarioId, id, peticion.tecnicoId()));
 	}
 
 	@PostMapping("/{id}/reasignar")
-	public OrdenResponse reasignar(@RequestHeader(value = "X-Usuario-Id", required = false) Long usuarioId,
+	public OrdenResponse reasignar(@AuthenticationPrincipal(expression = "id") Long usuarioId,
 			@PathVariable Long id, @Valid @RequestBody TecnicoRequest peticion) {
 		return OrdenResponse.de(servicio.reasignar(usuarioId, id, peticion.tecnicoId()));
 	}
 
 		@PostMapping("/{id}/empezar")
-	public OrdenResponse empezar(@RequestHeader(value = "X-Usuario-Id", required = false) Long usuarioId,
+	public OrdenResponse empezar(@AuthenticationPrincipal(expression = "id") Long usuarioId,
 			@PathVariable Long id) {
 		return OrdenResponse.de(servicio.empezar(usuarioId, id));
 	}
 
 	@PostMapping("/{id}/resolver")
-	public OrdenResponse resolver(@RequestHeader(value = "X-Usuario-Id", required = false) Long usuarioId,
+	public OrdenResponse resolver(@AuthenticationPrincipal(expression = "id") Long usuarioId,
 			@PathVariable Long id, @Valid @RequestBody ResolucionRequest peticion) {
 		return OrdenResponse.de(servicio.resolver(usuarioId, id, peticion.resolucion()));
 	}
 
 	@PostMapping("/{id}/validar")
-	public OrdenResponse validar(@RequestHeader(value = "X-Usuario-Id", required = false) Long usuarioId,
+	public OrdenResponse validar(@AuthenticationPrincipal(expression = "id") Long usuarioId,
 					@PathVariable Long id) {
 			return OrdenResponse.de(servicio.validar(usuarioId, id));
 
 	}
 
 	@PostMapping("/{id}/rechazar")
-	public OrdenResponse rechazar(@RequestHeader(value = "X-Usuario-Id", required = false) Long usuarioId,
+	public OrdenResponse rechazar(@AuthenticationPrincipal(expression = "id") Long usuarioId,
 			@PathVariable Long id, @Valid @RequestBody ComentarioRequest peticion) {
 		return OrdenResponse.de(servicio.rechazar(usuarioId, id, peticion.comentario()));
 	}
 
 	@PostMapping("/{id}/cancelar")
-	public OrdenResponse cancelar(@RequestHeader(value = "X-Usuario-Id", required = false) Long usuarioId,
+	public OrdenResponse cancelar(@AuthenticationPrincipal(expression = "id") Long usuarioId,
 			@PathVariable Long id, @Valid @RequestBody ComentarioRequest peticion) {
 		return OrdenResponse.de(servicio.cancelar(usuarioId, id, peticion.comentario()));
 	}

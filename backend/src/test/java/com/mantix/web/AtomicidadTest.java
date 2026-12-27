@@ -21,6 +21,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -46,6 +47,7 @@ import com.mantix.repository.UsuarioRepository;
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
 @AutoConfigureMockMvc
+@WithMockUser
 public class AtomicidadTest {
 
 	private static final Instant LUNES = Instant.parse("2026-10-19T09:00:00Z");
@@ -130,7 +132,7 @@ public class AtomicidadTest {
 		String cuerpo = "{\"incidenciaId\": " + fuga.getId() + ", \"tecnicoId\": " + ana.getId()
 				+ ", \"descripcion\": \"Cambiar el sello\"}";
 		mvc.perform(post("/api/ordenes").contentType(MediaType.APPLICATION_JSON).content(cuerpo)
-				.header("X-Usuario-Id", responsable.getId()))
+				.with(Sesion.como(responsable.getId())))
 				.andExpect(status().isInternalServerError())
 				.andExpect(jsonPath("$.codigo").value("ERROR_INTERNO"))
 				.andExpect(jsonPath("$.detail").value("Se ha producido un error inesperado."));
@@ -150,22 +152,22 @@ public class AtomicidadTest {
 		String conInactivo = "{\"incidenciaId\": " + fuga.getId() + ", \"tecnicoId\": " + inactivo.getId()
 				+ ", \"descripcion\": \"Cambiar el sello\"}";
 		mvc.perform(post("/api/ordenes").contentType(MediaType.APPLICATION_JSON).content(conInactivo)
-				.header("X-Usuario-Id", responsable.getId()))
+				.with(Sesion.como(responsable.getId())))
 				.andExpect(status().isForbidden());
 
 		// 409: dar de baja un equipo con incidencias sin cerrar (RN-12)
 		mvc.perform(post("/api/equipos/{id}/baja", bomba.getId()).contentType(MediaType.APPLICATION_JSON)
-				.content("{\"comentario\": \"Retirada\"}").header("X-Usuario-Id", responsable.getId()))
+				.content("{\"comentario\": \"Retirada\"}").with(Sesion.como(responsable.getId())))
 				.andExpect(status().isConflict());
 
 		// 409: reabrir una incidencia que no está cerrada (RN-17)
 		mvc.perform(post("/api/incidencias/{id}/reabrir", fuga.getId()).contentType(MediaType.APPLICATION_JSON)
-				.content("{\"comentario\": \"Otra vez\"}").header("X-Usuario-Id", responsable.getId()))
+				.content("{\"comentario\": \"Otra vez\"}").with(Sesion.como(responsable.getId())))
 				.andExpect(status().isConflict());
 
 		// 400: cuerpo inválido
 		mvc.perform(post("/api/ordenes").contentType(MediaType.APPLICATION_JSON).content("{}")
-				.header("X-Usuario-Id", responsable.getId()))
+				.with(Sesion.como(responsable.getId())))
 				.andExpect(status().isBadRequest());
 
 		assertThat(foto()).isEqualTo(antes);

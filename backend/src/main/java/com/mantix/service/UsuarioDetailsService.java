@@ -1,7 +1,6 @@
 package com.mantix.service;
 
 import org.springframework.security.core.authority.AuthorityUtils;
-import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
@@ -24,10 +23,7 @@ public class UsuarioDetailsService implements UserDetailsService {
 		Usuario u = usuarios.findByEmail(email)
 				.filter(x -> x.getPasswordHash() != null)
 				.orElseThrow(() -> new UsernameNotFoundException("Usuario no encontrado"));
-		return User.withUsername(u.getEmail())
-				.password(u.getPasswordHash())
-				.authorities(AuthorityUtils.createAuthorityList("ROLE_" + u.getPerfil().name()))
-				.disabled(!u.isActivo())
-				.build();
+		return new UsuarioAutenticado(u.getId(), u.getEmail(), u.getPasswordHash(), u.isActivo(),
+				AuthorityUtils.createAuthorityList("ROLE_" + u.getPerfil().name()));
 	}
 }

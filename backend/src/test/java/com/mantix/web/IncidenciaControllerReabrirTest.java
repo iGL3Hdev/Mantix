@@ -18,6 +18,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -45,6 +46,7 @@ import com.mantix.repository.UsuarioRepository;
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
 @AutoConfigureMockMvc
+@WithMockUser
 public class IncidenciaControllerReabrirTest {
 
 	private static final Instant LUNES = Instant.parse("2026-10-19T09:00:00Z");
@@ -106,7 +108,7 @@ public class IncidenciaControllerReabrirTest {
 
 	@Test
 	void reabreLaIncidenciaYVaciaLaFechaDeCierre() throws Exception {
-		mvc.perform(reabrir(fuga.getId(), MOTIVO).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(reabrir(fuga.getId(), MOTIVO).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.*", hasSize(10)))
 				.andExpect(jsonPath("$.id").value(fuga.getId()))
@@ -117,7 +119,7 @@ public class IncidenciaControllerReabrirTest {
 
 	@Test
 	void laReaperturaQuedaGuardadaYRegistradaEnElHistorialConSuMotivo() throws Exception {
-		mvc.perform(reabrir(fuga.getId(), MOTIVO).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(reabrir(fuga.getId(), MOTIVO).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isOk());
 
 		mvc.perform(get("/api/incidencias/{id}", fuga.getId()))
@@ -137,7 +139,7 @@ public class IncidenciaControllerReabrirTest {
 		fuga.cambiarPrioridad(Prioridad.CRITICA);
 		incidencias.save(fuga);
 
-		mvc.perform(reabrir(fuga.getId(), MOTIVO).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(reabrir(fuga.getId(), MOTIVO).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isOk());
 
 		mvc.perform(get("/api/equipos/{id}", bomba.getId()))
@@ -153,7 +155,7 @@ public class IncidenciaControllerReabrirTest {
 
 	@Test
 	void reabrirUnaNoCriticaDejaElEquipoOperativo() throws Exception {
-		mvc.perform(reabrir(fuga.getId(), MOTIVO).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(reabrir(fuga.getId(), MOTIVO).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isOk());
 
 		mvc.perform(get("/api/equipos/{id}", bomba.getId()))
@@ -161,22 +163,21 @@ public class IncidenciaControllerReabrirTest {
 	}
 
 	@Test
-	void sinCabeceraDeUsuarioDevuelve401() throws Exception {
-		mvc.perform(reabrir(fuga.getId(), MOTIVO))
-				.andExpect(status().isUnauthorized())
-				.andExpect(jsonPath("$.codigo").value("USUARIO_NO_IDENTIFICADO"));
+	void sinSesionDevuelve401() throws Exception {
+		mvc.perform(reabrir(fuga.getId(), MOTIVO).with(Sesion.sinSesion()))
+				.andExpect(status().isUnauthorized());
 	}
 
 	@Test
 	void unTecnicoNoPuedeReabrirYDevuelve403() throws Exception {
-		mvc.perform(reabrir(fuga.getId(), MOTIVO).header("X-Usuario-Id", tecnico.getId()))
+		mvc.perform(reabrir(fuga.getId(), MOTIVO).with(Sesion.como(tecnico.getId())))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.codigo").value("RN-05"));
 	}
 
 	@Test
 	void unaIncidenciaQueNoExisteDevuelve404() throws Exception {
-		mvc.perform(reabrir(999999L, MOTIVO).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(reabrir(999999L, MOTIVO).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.codigo").value("NO_ENCONTRADO"))
 				.andExpect(jsonPath("$.detail").value("La incidencia 999999 no existe."));
@@ -187,7 +188,7 @@ public class IncidenciaControllerReabrirTest {
 		fuga.reabrir();
 		incidencias.save(fuga);
 
-		mvc.perform(reabrir(fuga.getId(), MOTIVO).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(reabrir(fuga.getId(), MOTIVO).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.codigo").value("RN-17"));
 	}
@@ -198,7 +199,7 @@ public class IncidenciaControllerReabrirTest {
 		fuga.descartar();
 		incidencias.save(fuga);
 
-		mvc.perform(reabrir(fuga.getId(), MOTIVO).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(reabrir(fuga.getId(), MOTIVO).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.codigo").value("RN-17"));
 	}
@@ -208,14 +209,14 @@ public class IncidenciaControllerReabrirTest {
 		bomba.darDeBaja();
 		equipos.save(bomba);
 
-		mvc.perform(reabrir(fuga.getId(), MOTIVO).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(reabrir(fuga.getId(), MOTIVO).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.codigo").value("RN-14"));
 	}
 
 	@Test
 	void sinComentarioDevuelve400ConElCampo() throws Exception {
-		mvc.perform(reabrir(fuga.getId(), "{}").header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(reabrir(fuga.getId(), "{}").with(Sesion.como(responsable.getId())))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.codigo").value("VALIDACION"))
 				.andExpect(jsonPath("$.errores[*].campo", contains("comentario")))
@@ -224,7 +225,7 @@ public class IncidenciaControllerReabrirTest {
 
 	@Test
 	void unComentarioEnBlancoDevuelve400YNoReabreLaIncidencia() throws Exception {
-		mvc.perform(reabrir(fuga.getId(), "{\"comentario\": \"   \"}").header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(reabrir(fuga.getId(), "{\"comentario\": \"   \"}").with(Sesion.como(responsable.getId())))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.errores[*].campo", contains("comentario")));
 

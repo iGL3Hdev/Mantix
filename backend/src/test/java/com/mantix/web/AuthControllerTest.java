@@ -86,4 +86,15 @@ class AuthControllerTest {
 
 		mvc.perform(get("/api/auth/me").session(sesion)).andExpect(status().isUnauthorized());
 	}
+	@Test
+	void unaRutaDeApiSinSesionDevuelve401() throws Exception {
+		mvc.perform(get("/api/equipos")).andExpect(status().isUnauthorized());
+	}
+
+	@Test
+	void unaRutaDeApiConSesionFunciona() throws Exception {
+		MockHttpSession sesion = iniciarSesion("ana@mantix.local", "mantix-dev");
+
+		mvc.perform(get("/api/equipos").session(sesion)).andExpect(status().isOk());
+	}
 }

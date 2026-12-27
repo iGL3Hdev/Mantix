@@ -19,6 +19,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -49,6 +50,7 @@ import com.mantix.repository.UsuarioRepository;
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
 @AutoConfigureMockMvc
+@WithMockUser
 public class OrdenControllerCrearTest {
 
 	private static final Instant LUNES = Instant.parse("2026-10-19T09:00:00Z");
@@ -115,7 +117,7 @@ public class OrdenControllerCrearTest {
 
 	@Test
 	void creaLaOrdenConTecnicoYDevuelve201() throws Exception {
-		mvc.perform(crear(cuerpo(fuga.getId(), ana.getId())).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(crear(cuerpo(fuga.getId(), ana.getId())).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isCreated())
 				.andExpect(header().string("Location", matchesPattern(".*/api/ordenes/[0-9]+")))
 				.andExpect(jsonPath("$.*", hasSize(11)))
@@ -136,7 +138,7 @@ public class OrdenControllerCrearTest {
 
 	@Test
 	void sinTecnicoLaOrdenQuedaPendiente() throws Exception {
-		mvc.perform(crear(cuerpo(fuga.getId(), null)).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(crear(cuerpo(fuga.getId(), null)).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isCreated())
 				.andExpect(jsonPath("$.estado").value("PENDIENTE"))
 				.andExpect(jsonPath("$.tecnico").value(nullValue()));
@@ -144,7 +146,7 @@ public class OrdenControllerCrearTest {
 
 	@Test
 	void laIncidenciaPasaAEnCursoYApuntaASuNuevaOrden() throws Exception {
-		mvc.perform(crear(cuerpo(fuga.getId(), ana.getId())).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(crear(cuerpo(fuga.getId(), ana.getId())).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isCreated());
 
 		Long ordenId = ordenes.findAll().get(0).getId();
@@ -156,7 +158,7 @@ public class OrdenControllerCrearTest {
 
 	@Test
 	void elHistorialRegistraElAltaElTecnicoYElCambioDeLaIncidenciaEncadenados() throws Exception {
-		mvc.perform(crear(cuerpo(fuga.getId(), ana.getId())).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(crear(cuerpo(fuga.getId(), ana.getId())).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isCreated());
 
 		Long ordenId = ordenes.findAll().get(0).getId();
@@ -176,22 +178,21 @@ public class OrdenControllerCrearTest {
 	}
 
 	@Test
-	void sinCabeceraDeUsuarioDevuelve401() throws Exception {
-		mvc.perform(crear(cuerpo(fuga.getId(), ana.getId())))
-				.andExpect(status().isUnauthorized())
-				.andExpect(jsonPath("$.codigo").value("USUARIO_NO_IDENTIFICADO"));
+	void sinSesionDevuelve401() throws Exception {
+		mvc.perform(crear(cuerpo(fuga.getId(), ana.getId())).with(Sesion.sinSesion()))
+				.andExpect(status().isUnauthorized());
 	}
 
 	@Test
 	void unTecnicoNoPuedeCrearOrdenesYDevuelve403() throws Exception {
-		mvc.perform(crear(cuerpo(fuga.getId(), ana.getId())).header("X-Usuario-Id", ana.getId()))
+		mvc.perform(crear(cuerpo(fuga.getId(), ana.getId())).with(Sesion.como(ana.getId())))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.codigo").value("RN-05"));
 	}
 
 	@Test
 	void unaIncidenciaQueNoExisteDevuelve404() throws Exception {
-		mvc.perform(crear(cuerpo(999999L, ana.getId())).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(crear(cuerpo(999999L, ana.getId())).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.codigo").value("NO_ENCONTRADO"))
 				.andExpect(jsonPath("$.detail").value("La incidencia 999999 no existe."));
@@ -199,7 +200,7 @@ public class OrdenControllerCrearTest {
 
 	@Test
 	void unTecnicoQueNoExisteDevuelve404() throws Exception {
-		mvc.perform(crear(cuerpo(fuga.getId(), 999999L)).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(crear(cuerpo(fuga.getId(), 999999L)).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.codigo").value("NO_ENCONTRADO"))
 				.andExpect(jsonPath("$.detail").value("El usuario 999999 no existe."));
@@ -207,14 +208,14 @@ public class OrdenControllerCrearTest {
 
 	@Test
 	void asignarLaOrdenAUnResponsableDevuelve403() throws Exception {
-		mvc.perform(crear(cuerpo(fuga.getId(), responsable.getId())).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(crear(cuerpo(fuga.getId(), responsable.getId())).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.codigo").value("RN-07"));
 	}
 
 	@Test
 	void asignarLaOrdenAUnTecnicoInactivoDevuelve403() throws Exception {
-		mvc.perform(crear(cuerpo(fuga.getId(), inactivo.getId())).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(crear(cuerpo(fuga.getId(), inactivo.getId())).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.codigo").value("RN-04"));
 	}
@@ -224,7 +225,7 @@ public class OrdenControllerCrearTest {
 		fuga.ponerEnCurso();
 		incidencias.save(fuga);
 
-		mvc.perform(crear(cuerpo(fuga.getId(), ana.getId())).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(crear(cuerpo(fuga.getId(), ana.getId())).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.codigo").value("RN-19"));
 	}
@@ -234,14 +235,14 @@ public class OrdenControllerCrearTest {
 		// Estado incoherente a propósito (abierta pero con orden): comprueba RN-20 por separado de RN-19.
 		ordenes.save(new OrdenTrabajo(fuga, responsable, ana, "Ya existente", LUNES));
 
-		mvc.perform(crear(cuerpo(fuga.getId(), ana.getId())).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(crear(cuerpo(fuga.getId(), ana.getId())).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.codigo").value("RN-20"));
 	}
 
 	@Test
 	void sinIncidenciaNiDescripcionDevuelve400ConTodosLosErrores() throws Exception {
-		mvc.perform(crear("{}").header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(crear("{}").with(Sesion.como(responsable.getId())))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.codigo").value("VALIDACION"))
 				.andExpect(jsonPath("$.errores[*].campo", containsInAnyOrder("incidenciaId", "descripcion")));
@@ -255,7 +256,7 @@ public class OrdenControllerCrearTest {
 				{"incidenciaId": %d, "descripcion": "%s"}
 				""".formatted(fuga.getId(), "x".repeat(5001));
 
-		mvc.perform(crear(json).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(crear(json).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.errores[*].campo", containsInAnyOrder("descripcion")))
 				.andExpect(jsonPath("$.errores[0].mensaje").value("La descripción admite como máximo 5000 caracteres."));

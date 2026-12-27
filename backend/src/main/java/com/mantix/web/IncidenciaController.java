@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -98,7 +98,7 @@ public class IncidenciaController {
 
 	@PostMapping
 	public ResponseEntity<IncidenciaResponse> crear(
-			@RequestHeader(value = "X-Usuario-Id", required = false) Long usuarioId,
+			@AuthenticationPrincipal(expression = "id") Long usuarioId,
 			@Valid @RequestBody IncidenciaRequest peticion) {
 		Incidencia incidencia = servicio.crear(usuarioId, peticion.aDatos());
 		URI ubicacion = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}")
@@ -108,7 +108,7 @@ public class IncidenciaController {
 
 	@PostMapping("/{id}/prioridad")
 	public IncidenciaResponse cambiarPrioridad(
-			@RequestHeader(value = "X-Usuario-Id", required = false) Long usuarioId, @PathVariable Long id,
+			@AuthenticationPrincipal(expression = "id") Long usuarioId, @PathVariable Long id,
 			@Valid @RequestBody PrioridadRequest peticion) {
 		Incidencia incidencia = servicio.cambiarPrioridad(usuarioId, id, peticion.prioridad(),
 				peticion.comentario());
@@ -116,7 +116,7 @@ public class IncidenciaController {
 	}
 
 	@PostMapping("/{id}/reabrir")
-	public IncidenciaResponse reabrir(@RequestHeader(value = "X-Usuario-Id", required = false) Long usuarioId,
+	public IncidenciaResponse reabrir(@AuthenticationPrincipal(expression = "id") Long usuarioId,
 			@PathVariable Long id, @Valid @RequestBody ComentarioRequest peticion) {
 		Incidencia incidencia = servicio.reabrir(usuarioId, id, peticion.comentario());
 		return IncidenciaResponse.de(incidencia, ordenActivaDe(id));
@@ -137,7 +137,7 @@ public class IncidenciaController {
 	}
 
 	@PostMapping("/{id}/descartar")
-	public IncidenciaResponse descartar(@RequestHeader(value = "X-Usuario-Id", required = false) Long usuarioId,
+	public IncidenciaResponse descartar(@AuthenticationPrincipal(expression = "id") Long usuarioId,
 			@PathVariable Long id, @Valid @RequestBody ComentarioRequest peticion) {
 		Incidencia incidencia = servicio.descartar(usuarioId, id, peticion.comentario());
 		return IncidenciaResponse.de(incidencia, ordenActivaDe(id));

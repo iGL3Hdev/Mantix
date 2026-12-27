@@ -18,6 +18,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -45,6 +46,7 @@ import com.mantix.repository.UsuarioRepository;
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
 @AutoConfigureMockMvc
+@WithMockUser
 public class IncidenciaControllerCrearTest {
 
 	@Autowired
@@ -102,7 +104,7 @@ public class IncidenciaControllerCrearTest {
 
 	@Test
 	void creaLaIncidenciaYDevuelve201() throws Exception {
-		mvc.perform(crear(cuerpo(bomba.getId(), "ALTA")).header("X-Usuario-Id", tecnico.getId()))
+		mvc.perform(crear(cuerpo(bomba.getId(), "ALTA")).with(Sesion.como(tecnico.getId())))
 				.andExpect(status().isCreated())
 				.andExpect(header().string("Location", matchesPattern(".*/api/incidencias/[0-9]+")))
 				.andExpect(jsonPath("$.id").isNumber())
@@ -120,7 +122,7 @@ public class IncidenciaControllerCrearTest {
 
 	@Test
 	void laIncidenciaQuedaGuardadaConSuAltaEnElHistorial() throws Exception {
-		mvc.perform(crear(cuerpo(bomba.getId(), "ALTA")).header("X-Usuario-Id", tecnico.getId()))
+		mvc.perform(crear(cuerpo(bomba.getId(), "ALTA")).with(Sesion.como(tecnico.getId())))
 				.andExpect(status().isCreated());
 
 		List<Incidencia> guardadas = incidencias.findAll();
@@ -133,7 +135,7 @@ public class IncidenciaControllerCrearTest {
 
 	@Test
 	void unaIncidenciaCriticaAveriaElEquipoYSuCambioApuntaAlAltaDeLaIncidencia() throws Exception {
-		mvc.perform(crear(cuerpo(bomba.getId(), "CRITICA")).header("X-Usuario-Id", tecnico.getId()))
+		mvc.perform(crear(cuerpo(bomba.getId(), "CRITICA")).with(Sesion.como(tecnico.getId())))
 				.andExpect(status().isCreated());
 
 		mvc.perform(get("/api/equipos/{id}", bomba.getId()))
@@ -151,7 +153,7 @@ public class IncidenciaControllerCrearTest {
 
 	@Test
 	void unaIncidenciaNoCriticaDejaElEquipoOperativo() throws Exception {
-		mvc.perform(crear(cuerpo(bomba.getId(), "ALTA")).header("X-Usuario-Id", tecnico.getId()))
+		mvc.perform(crear(cuerpo(bomba.getId(), "ALTA")).with(Sesion.como(tecnico.getId())))
 				.andExpect(status().isCreated());
 
 		mvc.perform(get("/api/equipos/{id}", bomba.getId()))
@@ -159,22 +161,21 @@ public class IncidenciaControllerCrearTest {
 	}
 
 	@Test
-	void sinCabeceraDeUsuarioDevuelve401() throws Exception {
-		mvc.perform(crear(cuerpo(bomba.getId(), "ALTA")))
-				.andExpect(status().isUnauthorized())
-				.andExpect(jsonPath("$.codigo").value("USUARIO_NO_IDENTIFICADO"));
+	void sinSesionDevuelve401() throws Exception {
+		mvc.perform(crear(cuerpo(bomba.getId(), "ALTA")).with(Sesion.sinSesion()))
+				.andExpect(status().isUnauthorized());
 	}
 
 	@Test
 	void unUsuarioInactivoDevuelve403() throws Exception {
-		mvc.perform(crear(cuerpo(bomba.getId(), "ALTA")).header("X-Usuario-Id", inactivo.getId()))
+		mvc.perform(crear(cuerpo(bomba.getId(), "ALTA")).with(Sesion.como(inactivo.getId())))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.codigo").value("RN-04"));
 	}
 
 	@Test
 	void unEquipoQueNoExisteDevuelve404() throws Exception {
-		mvc.perform(crear(cuerpo(999999L, "ALTA")).header("X-Usuario-Id", tecnico.getId()))
+		mvc.perform(crear(cuerpo(999999L, "ALTA")).with(Sesion.como(tecnico.getId())))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.codigo").value("NO_ENCONTRADO"))
 				.andExpect(jsonPath("$.detail").value("El equipo 999999 no existe."));
@@ -185,14 +186,14 @@ public class IncidenciaControllerCrearTest {
 		bomba.darDeBaja();
 		equipos.save(bomba);
 
-		mvc.perform(crear(cuerpo(bomba.getId(), "ALTA")).header("X-Usuario-Id", tecnico.getId()))
+		mvc.perform(crear(cuerpo(bomba.getId(), "ALTA")).with(Sesion.como(tecnico.getId())))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.codigo").value("RN-14"));
 	}
 
 	@Test
 	void sinCamposObligatoriosDevuelve400ConTodosLosErrores() throws Exception {
-		mvc.perform(crear("{}").header("X-Usuario-Id", tecnico.getId()))
+		mvc.perform(crear("{}").with(Sesion.como(tecnico.getId())))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.codigo").value("VALIDACION"))
 				.andExpect(jsonPath("$.errores[*].campo",
@@ -207,14 +208,14 @@ public class IncidenciaControllerCrearTest {
 				{"equipoId": %d, "titulo": "%s", "descripcion": "Gotea", "prioridad": "ALTA"}
 				""".formatted(bomba.getId(), "T".repeat(151));
 
-		mvc.perform(crear(json).header("X-Usuario-Id", tecnico.getId()))
+		mvc.perform(crear(json).with(Sesion.como(tecnico.getId())))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.errores[*].campo", containsInAnyOrder("titulo")));
 	}
 
 	@Test
 	void unaPrioridadQueNoExisteDevuelve400() throws Exception {
-		mvc.perform(crear(cuerpo(bomba.getId(), "URGENTE")).header("X-Usuario-Id", tecnico.getId()))
+		mvc.perform(crear(cuerpo(bomba.getId(), "URGENTE")).with(Sesion.como(tecnico.getId())))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.codigo").value("VALIDACION"));
 
@@ -227,7 +228,7 @@ public class IncidenciaControllerCrearTest {
 				{"equipoId": %d, "titulo": "Fuga", "descripcion": "%s", "prioridad": "ALTA"}
 				""".formatted(bomba.getId(), "x".repeat(5001));
 
-		mvc.perform(crear(json).header("X-Usuario-Id", tecnico.getId()))
+		mvc.perform(crear(json).with(Sesion.como(tecnico.getId())))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.errores[*].campo", containsInAnyOrder("descripcion")))
 				.andExpect(jsonPath("$.errores[0].mensaje").value("La descripción admite como máximo 5000 caracteres."));

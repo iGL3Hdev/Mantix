@@ -13,6 +13,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -34,6 +35,7 @@ import com.mantix.repository.UsuarioRepository;
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
 @AutoConfigureMockMvc
+@WithMockUser
 public class EquipoControllerEditarTest {
 
 	@Autowired
@@ -86,8 +88,7 @@ public class EquipoControllerEditarTest {
 
 	@Test
 	void editaElEquipoYDevuelveLosNuevosDatos() throws Exception {
-		mvc.perform(editar(bomba.getId(), cuerpo("Bomba principal", zonaB.getId())).header("X-Usuario-Id",
-				responsable.getId()))
+		mvc.perform(editar(bomba.getId(), cuerpo("Bomba principal", zonaB.getId())).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.id").value(bomba.getId()))
 				.andExpect(jsonPath("$.codigo").value("BOM-001"))
@@ -99,8 +100,7 @@ public class EquipoControllerEditarTest {
 
 	@Test
 	void loEditadoQuedaGuardado() throws Exception {
-		mvc.perform(editar(bomba.getId(), cuerpo("Bomba principal", zonaB.getId())).header("X-Usuario-Id",
-				responsable.getId()))
+		mvc.perform(editar(bomba.getId(), cuerpo("Bomba principal", zonaB.getId())).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isOk());
 
 		mvc.perform(get("/api/equipos/{id}", bomba.getId()))
@@ -109,24 +109,21 @@ public class EquipoControllerEditarTest {
 	}
 
 	@Test
-	void sinCabeceraDeUsuarioDevuelve401() throws Exception {
-		mvc.perform(editar(bomba.getId(), cuerpo("Bomba principal", zonaB.getId())))
-				.andExpect(status().isUnauthorized())
-				.andExpect(jsonPath("$.codigo").value("USUARIO_NO_IDENTIFICADO"));
+	void sinSesionDevuelve401() throws Exception {
+		mvc.perform(editar(bomba.getId(), cuerpo("Bomba principal", zonaB.getId())).with(Sesion.sinSesion()))
+				.andExpect(status().isUnauthorized());
 	}
 
 	@Test
 	void unTecnicoNoPuedeEditarYDevuelve403() throws Exception {
-		mvc.perform(editar(bomba.getId(), cuerpo("Bomba principal", zonaB.getId())).header("X-Usuario-Id",
-				tecnico.getId()))
+		mvc.perform(editar(bomba.getId(), cuerpo("Bomba principal", zonaB.getId())).with(Sesion.como(tecnico.getId())))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.codigo").value("RN-05"));
 	}
 
 	@Test
 	void unEquipoQueNoExisteDevuelve404() throws Exception {
-		mvc.perform(editar(999999L, cuerpo("Bomba principal", zonaB.getId())).header("X-Usuario-Id",
-				responsable.getId()))
+		mvc.perform(editar(999999L, cuerpo("Bomba principal", zonaB.getId())).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.codigo").value("NO_ENCONTRADO"))
 				.andExpect(jsonPath("$.detail").value("El equipo 999999 no existe."));
@@ -134,8 +131,7 @@ public class EquipoControllerEditarTest {
 
 	@Test
 	void unaUbicacionQueNoExisteDevuelve404() throws Exception {
-		mvc.perform(editar(bomba.getId(), cuerpo("Bomba principal", 999999L)).header("X-Usuario-Id",
-				responsable.getId()))
+		mvc.perform(editar(bomba.getId(), cuerpo("Bomba principal", 999999L)).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.codigo").value("NO_ENCONTRADO"))
 				.andExpect(jsonPath("$.detail").value("La ubicación 999999 no existe."));
@@ -146,15 +142,14 @@ public class EquipoControllerEditarTest {
 		bomba.darDeBaja();
 		equipos.save(bomba);
 
-		mvc.perform(editar(bomba.getId(), cuerpo("Bomba principal", zonaB.getId())).header("X-Usuario-Id",
-				responsable.getId()))
+		mvc.perform(editar(bomba.getId(), cuerpo("Bomba principal", zonaB.getId())).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.codigo").value("RN-14"));
 	}
 
 	@Test
 	void sinNombreNiUbicacionDevuelve400ConLosCampos() throws Exception {
-		mvc.perform(editar(bomba.getId(), "{}").header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(editar(bomba.getId(), "{}").with(Sesion.como(responsable.getId())))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.codigo").value("VALIDACION"))
 				.andExpect(jsonPath("$.errores[*].campo", containsInAnyOrder("nombre", "ubicacionId")));

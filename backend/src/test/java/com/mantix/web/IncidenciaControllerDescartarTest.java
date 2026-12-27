@@ -17,6 +17,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -44,6 +45,7 @@ import com.mantix.repository.UsuarioRepository;
 @Import(TestcontainersConfiguration.class)
 @SpringBootTest
 @AutoConfigureMockMvc
+@WithMockUser
 public class IncidenciaControllerDescartarTest {
 
 	private static final Instant LUNES = Instant.parse("2026-10-19T09:00:00Z");
@@ -110,7 +112,7 @@ public class IncidenciaControllerDescartarTest {
 
 	@Test
 	void descartaLaIncidenciaYDevuelveLaIncidenciaActualizada() throws Exception {
-		mvc.perform(descartar(fuga.getId(), MOTIVO).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(descartar(fuga.getId(), MOTIVO).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.*", hasSize(10)))
 				.andExpect(jsonPath("$.id").value(fuga.getId()))
@@ -120,7 +122,7 @@ public class IncidenciaControllerDescartarTest {
 
 	@Test
 	void elDescarteQuedaGuardadoYRegistradoEnElHistorialConSuMotivo() throws Exception {
-		mvc.perform(descartar(fuga.getId(), MOTIVO).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(descartar(fuga.getId(), MOTIVO).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isOk());
 
 		mvc.perform(get("/api/incidencias/{id}", fuga.getId()))
@@ -138,7 +140,7 @@ public class IncidenciaControllerDescartarTest {
 	void descartarLaUnicaCriticaDevuelveElEquipoAOperativoYSuCambioApuntaAlDescarte() throws Exception {
 		hacerCriticaLaFuga();
 
-		mvc.perform(descartar(fuga.getId(), MOTIVO).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(descartar(fuga.getId(), MOTIVO).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isOk());
 
 		mvc.perform(get("/api/equipos/{id}", bomba.getId()))
@@ -157,7 +159,7 @@ public class IncidenciaControllerDescartarTest {
 		hacerCriticaLaFuga();
 		incidencias.save(new Incidencia(bomba, tecnico, "Vibración", "Vibra mucho.", Prioridad.CRITICA, LUNES));
 
-		mvc.perform(descartar(fuga.getId(), MOTIVO).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(descartar(fuga.getId(), MOTIVO).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isOk());
 
 		mvc.perform(get("/api/equipos/{id}", bomba.getId()))
@@ -165,22 +167,21 @@ public class IncidenciaControllerDescartarTest {
 	}
 
 	@Test
-	void sinCabeceraDeUsuarioDevuelve401() throws Exception {
-		mvc.perform(descartar(fuga.getId(), MOTIVO))
-				.andExpect(status().isUnauthorized())
-				.andExpect(jsonPath("$.codigo").value("USUARIO_NO_IDENTIFICADO"));
+	void sinSesionDevuelve401() throws Exception {
+		mvc.perform(descartar(fuga.getId(), MOTIVO).with(Sesion.sinSesion()))
+				.andExpect(status().isUnauthorized());
 	}
 
 	@Test
 	void unTecnicoNoPuedeDescartarYDevuelve403() throws Exception {
-		mvc.perform(descartar(fuga.getId(), MOTIVO).header("X-Usuario-Id", tecnico.getId()))
+		mvc.perform(descartar(fuga.getId(), MOTIVO).with(Sesion.como(tecnico.getId())))
 				.andExpect(status().isForbidden())
 				.andExpect(jsonPath("$.codigo").value("RN-05"));
 	}
 
 	@Test
 	void unaIncidenciaQueNoExisteDevuelve404() throws Exception {
-		mvc.perform(descartar(999999L, MOTIVO).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(descartar(999999L, MOTIVO).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isNotFound())
 				.andExpect(jsonPath("$.codigo").value("NO_ENCONTRADO"))
 				.andExpect(jsonPath("$.detail").value("La incidencia 999999 no existe."));
@@ -191,14 +192,14 @@ public class IncidenciaControllerDescartarTest {
 		fuga.ponerEnCurso();
 		incidencias.save(fuga);
 
-		mvc.perform(descartar(fuga.getId(), MOTIVO).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(descartar(fuga.getId(), MOTIVO).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isConflict())
 				.andExpect(jsonPath("$.codigo").value("RN-16"));
 	}
 
 	@Test
 	void sinComentarioDevuelve400ConElCampo() throws Exception {
-		mvc.perform(descartar(fuga.getId(), "{}").header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(descartar(fuga.getId(), "{}").with(Sesion.como(responsable.getId())))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.codigo").value("VALIDACION"))
 				.andExpect(jsonPath("$.errores[*].campo", contains("comentario")))
@@ -207,8 +208,7 @@ public class IncidenciaControllerDescartarTest {
 
 	@Test
 	void unComentarioEnBlancoDevuelve400YNoDescartaLaIncidencia() throws Exception {
-		mvc.perform(descartar(fuga.getId(), "{\"comentario\": \"   \"}").header("X-Usuario-Id",
-				responsable.getId()))
+		mvc.perform(descartar(fuga.getId(), "{\"comentario\": \"   \"}").with(Sesion.como(responsable.getId())))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.errores[*].campo", contains("comentario")));
 
@@ -220,7 +220,7 @@ public class IncidenciaControllerDescartarTest {
 	void unComentarioDeMasDeQuinientosCaracteresDevuelve400() throws Exception {
 		String json = "{\"comentario\": \"" + "x".repeat(501) + "\"}";
 
-		mvc.perform(descartar(fuga.getId(), json).header("X-Usuario-Id", responsable.getId()))
+		mvc.perform(descartar(fuga.getId(), json).with(Sesion.como(responsable.getId())))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.errores[*].campo", contains("comentario")))
 				.andExpect(jsonPath("$.errores[0].mensaje").value("El comentario admite como máximo 500 caracteres."));
