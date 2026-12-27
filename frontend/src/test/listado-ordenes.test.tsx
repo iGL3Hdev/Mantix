@@ -9,6 +9,7 @@ import {
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { setUsuarioId } from "@/lib/usuario-actual";
 import { pagina } from "@/test/paginas";
 import { ListadoOrdenes } from "@/modules/ordenes/components/ListadoOrdenes";
 import type { Orden } from "@/modules/ordenes/types";
@@ -100,7 +101,7 @@ function ultimosParametros() {
 
 describe("ListadoOrdenes", () => {
   beforeEach(() => {
-    localStorage.clear();
+    setUsuarioId(null);
     ordenes = () => respuestaJson(pagina([REPARAR_SELLO, REVISAR_MOTOR]));
     fetchMock.mockReset();
     fetchMock.mockImplementation(async (url: string) =>
@@ -172,6 +173,51 @@ describe("ListadoOrdenes", () => {
     });
 
     await waitFor(() => expect(ultimosParametros().get("tecnicoId")).toBe("2"));
+  });
+
+  describe("«Mis órdenes»", () => {
+    it("lo ofrece a un técnico", async () => {
+      setUsuarioId(2);
+      await pintar();
+
+      expect(await screen.findByRole("button", { name: "Mis órdenes" })).toBeTruthy();
+    });
+
+    it("no lo ofrece al responsable ni cuando no se sabe quién es", async () => {
+      setUsuarioId(1);
+      await pintar();
+      await screen.findByRole("option", { name: "Ana Ruiz" });
+
+      expect(screen.queryByRole("button", { name: "Mis órdenes" })).toBeNull();
+    });
+
+    it("al pulsarlo filtra por el técnico que ha iniciado sesión y bloquea el filtro de técnico", async () => {
+      setUsuarioId(2);
+      await pintar();
+
+      fireEvent.click(await screen.findByRole("button", { name: "Mis órdenes" }));
+
+      await waitFor(() => expect(ultimosParametros().get("tecnicoId")).toBe("2"));
+      expect(screen.getByRole("button", { name: "Mis órdenes" }).getAttribute("aria-pressed")).toBe(
+        "true",
+      );
+      expect(
+        (screen.getByRole("combobox", { name: "Técnico" }) as HTMLSelectElement).disabled,
+      ).toBe(true);
+    });
+
+    it("al volver a pulsarlo quita el filtro", async () => {
+      setUsuarioId(2);
+      await pintar();
+      const boton = await screen.findByRole("button", { name: "Mis órdenes" });
+      fireEvent.click(boton);
+      await waitFor(() => expect(ultimosParametros().get("tecnicoId")).toBe("2"));
+
+      fireEvent.click(boton);
+
+      await waitFor(() => expect(ultimosParametros().get("tecnicoId")).toBeNull());
+      expect(boton.getAttribute("aria-pressed")).toBe("false");
+    });
   });
 
   it("avisa de que todavía no hay órdenes cuando no hay ninguna y no se ha filtrado", async () => {

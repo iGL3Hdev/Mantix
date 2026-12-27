@@ -21,7 +21,7 @@ Este documento es la hoja de ruta de [Guía.md](Guía.md) convertida en pasos qu
 | 1. MVP             | 3. Backend del MVP           | ✅     | 2026-11-22 |
 | 1. MVP             | 4. Frontend de la aplicación | ⏳     | —      |
 | 1. MVP             | 5. Docker y revisión de fase | ⏳     | —      |
-| 2. Solidez técnica | —                            | ⏳     | —      |
+| 2. Solidez técnica | —                            | ✅     | 2026-12-27 |
 | 3. Ampliaciones    | —                            | ⏳     | —      |
 
 ---
@@ -223,7 +223,7 @@ Se detalla al cerrar la fase 1.
 - [x] Indicadores: tiempos de resolución y equipos con más incidencias (especificados en `docs/backend.md`). Hecho: `IndicadorController` con `GET /api/indicadores/equipos-con-mas-incidencias` y `GET /api/indicadores/tiempos-resolucion`, y la página `/app/indicadores`.
 - [x] Ampliar la cobertura de tests. Decisión del 2026-12-23: no se hace como bloque aparte; cada punto que queda de la fase 2 lleva solo los tests que necesita.
 
-**Se cierra cuando:** la API es robusta ante datos erróneos y hay control de acceso.
+**Se cierra cuando:** la API es robusta ante datos erróneos y hay control de acceso. _Cerrada el 2026-12-27; también se hicieron el filtro «Mis órdenes» y el orden de incidencias por gravedad._
 
 ## Fase 3 · Ampliaciones opcionales
 
@@ -315,4 +315,5 @@ Cada una se elige por separado y solo si aporta algo nuevo que aprender.
 | 2026-12-22 | F2   | Indicadores, escritos por Carlos con los tests primero. Backend: `IndicadorController` (equipos con más incidencias, sin contar las descartadas; tiempos de resolución con media por prioridad calculada en Java), 13 tests. Frontend: módulo `indicadores` (tipos, api, hooks), componentes `EquiposConMasIncidencias` y `TiemposDeResolucion`, ruta `/app/indicadores` y entrada «Indicadores» en el menú. 339 tests | |
 | 2026-12-23 | F2   | Errores homogéneos, escritos por Carlos con los tests primero. `GlobalExceptionHandler` traduce los fallos de Spring: tipo erróneo en parámetro, ruta o cabecera (`handleTypeMismatch`, con `errores`), cuerpo ilegible o con un campo erróneo (`handleHttpMessageNotReadable`, con la excepción de Jackson 3) y textos propios para 404, 405 y 415 (nuevo código `TIPO_NO_SOPORTADO`). Aprendido: el editor de Java compila a su aire y deja clases a medias; ante muchos errores a la vez, `clean`. Backend 443 tests | |
 | 2026-12-27 | F2   | Spring Security y login. Backend (454 → 456 tests): `V3` con `password_hash`, `AuthController` (login, logout, me), `UsuarioAutenticado`, `SecurityConfig` (todo `/api` protegido, CSRF con cookie), controladores con `@AuthenticationPrincipal`; los tests usan `Sesion.como(id)` y `@WithMockUser`. Frontend (359 tests): `lib/usuario-actual` en memoria, `apiFetch` con CSRF y 401, módulo `auth`, `/login`, guarda de `/app`, `MenuUsuario`. Probado en Docker con curl (login, 403 sin token, logout). | — |
+| 2026-12-27 | F2   | Mejoras menores y cierre de la fase 2. Incidencias ordenables por prioridad según su gravedad (`@Formula` `gravedad` en `Incidencia`, `prioridad` en los campos permitidos; cabecera ordenable en el listado). Listado de órdenes con el botón «Mis órdenes» para un técnico (filtra por su id y bloquea el filtro de técnico). Backend 457 tests, frontend 363. | — |
 | 2026-10-18 | 1    | Se quita la etiqueta `v0.1-landing` de los criterios de cierre. Paso cerrado | `40276b1` |

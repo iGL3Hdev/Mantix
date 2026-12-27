@@ -64,10 +64,10 @@ public class IncidenciaController {
 		this.historial = historial;
 	}
 
-	// Campos por los que se puede ordenar y su nombre en la entidad. La prioridad queda fuera: se guarda como
-	// texto y ordenaría alfabéticamente (ALTA, BAJA, CRITICA, MEDIA), no por gravedad.
+	// Campos por los que se puede ordenar y su nombre en la entidad. La prioridad ordena por "gravedad"
+	// (baja, media, alta, crítica) y no alfabéticamente.
 	private static final Map<String, String> ORDENABLES = Map.of("titulo", "titulo", "estado", "estado",
-			"fechaApertura", "fechaApertura", "equipo", "equipo.codigo");
+			"fechaApertura", "fechaApertura", "equipo", "equipo.codigo", "prioridad", "gravedad");
 
 	@GetMapping
 	public Pagina<IncidenciaResponse> listar(@RequestParam(required = false) EstadoIncidencia estado,

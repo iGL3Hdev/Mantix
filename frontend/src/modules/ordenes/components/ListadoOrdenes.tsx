@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { CabeceraOrdenable } from "@/components/CabeceraOrdenable";
 import { Paginador } from "@/components/Paginador";
+import { Button } from "@/components/ui/button";
 import { aSort, type Orden } from "@/lib/paginacion";
 import {
   Table,
@@ -17,19 +18,23 @@ import type { EstadoOrden } from "@/modules/incidencias/types";
 import { ETIQUETA_ESTADO_ORDEN } from "@/modules/ordenes/etiquetas";
 import { useOrdenes } from "@/modules/ordenes/hooks";
 import type { FiltrosOrdenes } from "@/modules/ordenes/types";
-import { useUsuarios } from "@/modules/usuarios/hooks";
+import { useUsuarioActual, useUsuarios } from "@/modules/usuarios/hooks";
 
 const CAMPO = "h-9 rounded-md border border-input bg-background px-3 text-sm";
 
 export function ListadoOrdenes() {
   const [estado, setEstado] = useState("");
   const [tecnicoId, setTecnicoId] = useState("");
+  const [soloMias, setSoloMias] = useState(false);
+  const actual = useUsuarioActual();
   const [numeroPagina, setNumeroPagina] = useState(0);
   const [orden, setOrden] = useState<Orden>({ campo: "fechaCreacion", sentido: "desc" });
 
   const filtros: FiltrosOrdenes = {};
   if (estado !== "") filtros.estado = estado as EstadoOrden;
-  if (tecnicoId !== "") filtros.tecnicoId = Number(tecnicoId);
+  // «Mis órdenes» manda sobre el filtro de técnico: es el técnico que ha iniciado sesión.
+  if (soloMias && actual !== undefined) filtros.tecnicoId = actual.id;
+  else if (tecnicoId !== "") filtros.tecnicoId = Number(tecnicoId);
 
   const hayFiltros = Object.keys(filtros).length > 0;
 
@@ -76,7 +81,8 @@ export function ListadoOrdenes() {
         </select>
         <select
           aria-label="Técnico"
-          value={tecnicoId}
+          value={soloMias && actual !== undefined ? String(actual.id) : tecnicoId}
+          disabled={soloMias}
           onChange={(evento) => cambiarFiltro(setTecnicoId, evento.target.value)}
           className={CAMPO}
         >
@@ -87,6 +93,20 @@ export function ListadoOrdenes() {
             </option>
           ))}
         </select>
+        {actual?.perfil === "TECNICO" && (
+          <Button
+            type="button"
+            variant={soloMias ? "default" : "outline"}
+            size="sm"
+            aria-pressed={soloMias}
+            onClick={() => {
+              setSoloMias(!soloMias);
+              setNumeroPagina(0);
+            }}
+          >
+            Mis órdenes
+          </Button>
+        )}
       </div>
 
       {isPending && <p className="text-sm text-muted-foreground">Cargando órdenes…</p>}

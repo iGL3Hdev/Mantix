@@ -340,6 +340,19 @@ public class IncidenciaControllerTest {
 	}
 
 	@Test
+	void ordenaPorPrioridadSegunLaGravedadYNoAlfabeticamente() throws Exception {
+		incidencia(bomba, "Baja", Prioridad.BAJA, LUNES);
+		incidencia(bomba, "Critica", Prioridad.CRITICA, MARTES);
+		incidencia(bomba, "Media", Prioridad.MEDIA, MIERCOLES);
+		incidencia(bomba, "Alta", Prioridad.ALTA, LUNES.plusSeconds(60));
+
+		mvc.perform(get("/api/incidencias").param("sort", "prioridad,desc"))
+				.andExpect(jsonPath("$.contenido[*].titulo", contains("Critica", "Alta", "Media", "Baja")));
+		mvc.perform(get("/api/incidencias").param("sort", "prioridad,asc"))
+				.andExpect(jsonPath("$.contenido[*].titulo", contains("Baja", "Media", "Alta", "Critica")));
+	}
+
+	@Test
 	void unCampoDeOrdenNoPermitidoDevuelve400() throws Exception {
 		mvc.perform(get("/api/incidencias").param("sort", "descripcion"))
 				.andExpect(status().isBadRequest())

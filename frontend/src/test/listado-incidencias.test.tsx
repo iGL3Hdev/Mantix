@@ -283,12 +283,16 @@ describe("ListadoIncidencias", () => {
       await waitFor(() => expect(ultimosParametros().get("sort")).toBe("fechaApertura,asc"));
     });
 
-    it("la prioridad no se puede ordenar", async () => {
+    it("la prioridad se ordena por gravedad: primero de la más leve a la más grave y luego al revés", async () => {
       conTresPaginas();
       await pintar();
       await screen.findByText("Página 1 de 3 · 45 incidencias");
 
-      expect(screen.queryByRole("button", { name: "Prioridad" })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Prioridad" }));
+      await waitFor(() => expect(ultimosParametros().get("sort")).toBe("prioridad,asc"));
+
+      fireEvent.click(screen.getByRole("button", { name: "Prioridad" }));
+      await waitFor(() => expect(ultimosParametros().get("sort")).toBe("prioridad,desc"));
     });
   });
 });

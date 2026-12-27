@@ -61,7 +61,7 @@ modules/<nombre>/
 | Módulo         | Qué contiene                                                                                                                                                           |
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `equipos`      | Listado con filtros, ficha con historial, alta, edición, baja y reactivación. `FormularioEquipo` sirve para crear y para editar (el código no se edita).                  |
-| `incidencias`  | Listado con filtros, ficha con órdenes e historial, alta, cambio de prioridad (`DialogoPrioridad`), descartar y reabrir. En la ficha también está «Crear orden».          |
+| `incidencias`  | Listado con filtros (la columna Prioridad se ordena por gravedad), ficha con órdenes e historial, alta, cambio de prioridad (`DialogoPrioridad`), descartar y reabrir. En la ficha también está «Crear orden».          |
 | `ordenes`      | Listado con filtros por estado y técnico, ficha con historial, alta (`DialogoOrden`) y las siete acciones de estado. `DialogoTecnico` sirve para asignar y reasignar.    |
 | `indicadores`  | Solo lectura: `EquiposConMasIncidencias` y `TiemposDeResolucion`, dos bloques independientes con sus cuatro estados (cargando, error, vacío y datos). Las horas se muestran con coma decimal. No se invalidan desde otras acciones: se piden cada vez que se abre la página. |
 | `historial`    | `ListaHistorial`, compartida por las tres fichas. Solo las entradas `CAMBIO_TECNICO` traducen el id del técnico a su nombre y piden la lista de usuarios.                |
@@ -171,5 +171,4 @@ Convenciones de los tests:
 
 ## Pendiente
 
-- Login real (fase 2). Filtro «Mis órdenes» en el listado.
-- Ordenar las incidencias por gravedad de prioridad (hoy no se puede: la API ordenaría por texto).
+Nada pendiente de la fase 2.

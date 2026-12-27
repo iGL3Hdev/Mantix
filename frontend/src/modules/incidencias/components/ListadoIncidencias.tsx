@@ -131,7 +131,12 @@ export function ListadoIncidencias() {
                 orden={orden}
                 onOrdenar={ordenarPor}
               />
-              <TableHead>Prioridad</TableHead>
+              <CabeceraOrdenable
+                campo="prioridad"
+                etiqueta="Prioridad"
+                orden={orden}
+                onOrdenar={ordenarPor}
+              />
               <CabeceraOrdenable
                 campo="estado"
                 etiqueta="Estado"

@@ -14,6 +14,8 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
+import org.hibernate.annotations.Formula;
+
 @Entity
 @Table(name = "incidencia")
 public class Incidencia {
@@ -39,6 +41,12 @@ public class Incidencia {
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false, length = 20)
 	private Prioridad prioridad;
+
+	// Gravedad como número (0 = baja ... 3 = crítica), solo para ordenar: la prioridad se guarda como texto
+	// y ordenaría alfabéticamente. No es una columna: la calcula la base de datos al consultar.
+	@Formula("case prioridad when 'BAJA' then 0 when 'MEDIA' then 1 when 'ALTA' then 2 else 3 end")
+	@SuppressWarnings("unused")
+	private int gravedad;
 
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false, length = 20)
