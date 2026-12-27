@@ -1,5 +1,6 @@
 package com.mantix.web;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -30,7 +31,7 @@ public class UsuariosYUbicacionesSoloLecturaTest {
 
 	private void exigir405(HttpMethod metodo) throws Exception {
 		for (String ruta : RUTAS) {
-			mvc.perform(request(metodo, ruta).contentType("application/json").content("{}"))
+			mvc.perform(request(metodo, ruta).with(csrf()).contentType("application/json").content("{}"))
 					.andExpect(status().isMethodNotAllowed())
 					.andExpect(jsonPath("$.codigo").value("METODO_NO_PERMITIDO"));
 		}

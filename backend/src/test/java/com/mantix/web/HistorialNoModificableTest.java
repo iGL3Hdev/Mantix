@@ -1,5 +1,6 @@
 package com.mantix.web;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -30,7 +31,7 @@ public class HistorialNoModificableTest {
 
 	private void exigir405(HttpMethod metodo) throws Exception {
 		for (String recurso : RECURSOS) {
-			mvc.perform(request(metodo, "/api/{recurso}/1/historial", recurso))
+			mvc.perform(request(metodo, "/api/{recurso}/1/historial", recurso).with(csrf()))
 					.andExpect(status().isMethodNotAllowed())
 					.andExpect(jsonPath("$.codigo").value("METODO_NO_PERMITIDO"));
 		}

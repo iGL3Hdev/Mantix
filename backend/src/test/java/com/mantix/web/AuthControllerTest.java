@@ -8,8 +8,10 @@ import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -82,7 +84,7 @@ class AuthControllerTest {
 	void logoutCierraLaSesion() throws Exception {
 		MockHttpSession sesion = iniciarSesion("ana@mantix.local", "mantix-dev");
 
-		mvc.perform(post("/api/auth/logout").session(sesion)).andExpect(status().isNoContent());
+		mvc.perform(post("/api/auth/logout").session(sesion).with(csrf())).andExpect(status().isNoContent());
 
 		mvc.perform(get("/api/auth/me").session(sesion)).andExpect(status().isUnauthorized());
 	}
@@ -96,5 +98,21 @@ class AuthControllerTest {
 		MockHttpSession sesion = iniciarSesion("ana@mantix.local", "mantix-dev");
 
 		mvc.perform(get("/api/equipos").session(sesion)).andExpect(status().isOk());
+	}
+	@Test
+	void unaEscrituraSinTokenCsrfDevuelve403() throws Exception {
+		MockHttpSession sesion = iniciarSesion("ana@mantix.local", "mantix-dev");
+
+		mvc.perform(post("/api/auth/logout").session(sesion)).andExpect(status().isForbidden());
+	}
+
+	@Test
+	void unaLecturaEntregaLaCookieDelTokenCsrf() throws Exception {
+		MockHttpSession sesion = iniciarSesion("ana@mantix.local", "mantix-dev");
+
+		mvc.perform(get("/api/auth/me").session(sesion))
+				.andExpect(status().isOk())
+				.andExpect(cookie().exists("XSRF-TOKEN"))
+				.andExpect(cookie().httpOnly("XSRF-TOKEN", false));
 	}
 }
