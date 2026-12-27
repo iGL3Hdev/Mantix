@@ -476,6 +476,17 @@ Solo `resolver`, `rechazar` y `cancelar` llevan texto (obligatorio). Asignar, re
 
 Además de las reglas indicadas, cada acción comprueba RN-01: que la transición esté permitida desde el estado actual. Si no lo está, responde `409` con `codigo: "RN-01"`, o con la regla más concreta que se incumpla (p. ej. `RN-23` al tocar una orden cerrada).
 
+### Autenticación (fase 2)
+
+Decisiones (2026-12-27): **sesión con cookie** (`HttpOnly`), no JWT; **todo `/api/**` exige sesión** salvo el login; **CSRF activo** (cookie `XSRF-TOKEN` + cabecera `X-XSRF-TOKEN` en las escrituras); contraseñas con **BCrypt**.
+
+- `usuario.password_hash` (migración `V3`): admite `NULL`; un usuario sin hash no puede iniciar sesión. Los cuatro usuarios iniciales comparten una contraseña **solo de desarrollo**: `mantix-dev`.
+- `POST /api/auth/login` con `{ email, password }` → `200` con el usuario (`id`, `nombre`, `email`, `perfil`) y cookie de sesión. Credenciales erróneas o usuario inactivo → `401`.
+- `POST /api/auth/logout` → `204`, invalida la sesión.
+- `GET /api/auth/me` → el usuario de la sesión, o `401`.
+- Sin sesión, cualquier otra ruta de `/api` → `401` en el formato de error habitual. El usuario que actúa sale de la sesión; la cabecera `X-Usuario-Id` desaparece.
+- Las reglas RN-04 a RN-07 no cambian: siguen en `AutorizacionService`.
+
 ### Indicadores (fase 2)
 
 Solo lectura, sin cabecera `X-Usuario-Id`. Se calculan en cada petición a partir de los datos existentes.

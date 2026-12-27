@@ -22,7 +22,7 @@ class EsquemaInicialTest {
 				"SELECT version FROM flyway_schema_history WHERE success = TRUE ORDER BY installed_rank DESC LIMIT 1",
 				String.class);
 
-		assertThat(version).isEqualTo("2");
+		assertThat(version).isEqualTo("3");
 	}
 
 

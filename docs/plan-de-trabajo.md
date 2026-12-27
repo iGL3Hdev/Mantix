@@ -216,8 +216,8 @@ Archivos:
 
 Se detalla al cerrar la fase 1.
 
-- [ ] Spring Security: autenticación y permisos por perfil (técnico, responsable).
-- [ ] Login real en el frontend y rutas protegidas.
+- [ ] Spring Security: autenticación y permisos por perfil (técnico, responsable). Decisiones del 2026-12-27 (detalle en `docs/backend.md`, «Autenticación (fase 2)»): sesión con cookie, todo `/api` exige login salvo el login, CSRF activo, contraseña común de desarrollo con BCrypt. Trozos: (1) contraseñas y `V3`; (2) login, logout y `me`; (3) protección de `/api` y usuario tomado de la sesión (adaptar tests); (4) CSRF.
+- [ ] Login real en el frontend y rutas protegidas: módulo `auth`, página `/login`, guarda en `/app`, menú de usuario con «Cerrar sesión» en lugar del selector, y gestión del 401.
 - [x] Paginación y ordenación en listados (API y tablas): equipos, incidencias y órdenes.
 - [x] Validación y respuestas de error homogéneas ante datos erróneos. Hecho: parámetros, rutas y cabeceras de tipo erróneo, cuerpos ilegibles o con un campo erróneo, y los 404, 405 y 415 de Spring devuelven mensajes en español, sin detalles internos y, cuando se sabe, el campo en `errores` (especificado en `docs/backend.md`).
 - [x] Indicadores: tiempos de resolución y equipos con más incidencias (especificados en `docs/backend.md`). Hecho: `IndicadorController` con `GET /api/indicadores/equipos-con-mas-incidencias` y `GET /api/indicadores/tiempos-resolucion`, y la página `/app/indicadores`.
